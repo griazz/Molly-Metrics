@@ -5,7 +5,7 @@
   <base target="_top" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" id="metaThemeColor" />
-  <title>Molly Metrics V12 — TH19 Clan Command & Global Meta</title>
+  <title>Molly Metrics V13 — Clan Command, Ranked Meta & Player Lookup</title>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1171,6 +1171,40 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    /* ===== UPGRADE PACK ===== */
+    .bottom-nav-inner { grid-template-columns: repeat(4, 1fr); }
+    .up-sub { font-size: 12px; color: var(--text-muted); margin: 2px 0 12px; }
+    .up-fresh { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+    .up-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .up-row:last-child { border-bottom: none; }
+    .up-grow { flex: 1; min-width: 0; }
+    .up-name { font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .up-meta { font-size: 11px; color: var(--text-muted); }
+    .up-num { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 13px; text-align: right; }
+    .up-up { color: var(--green); } .up-down { color: var(--red); } .up-flat { color: var(--text-muted); }
+    .tier-row { display: flex; gap: 10px; align-items: stretch; margin-bottom: 8px; }
+    .tier-tag { width: 38px; flex-shrink: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; color: #0b1220; }
+    .tier-S { background: #f43f5e; } .tier-A { background: #f59e0b; } .tier-B { background: #facc15; }
+    .tier-C { background: #34d399; } .tier-D { background: #38bdf8; }
+    .tier-items { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; padding: 8px; min-height: 38px; align-items: center; }
+    .tier-empty { font-size: 11px; color: var(--text-muted); }
+    .bar-track { height: 8px; border-radius: 99px; background: var(--bg-subtle); overflow: hidden; position: relative; }
+    .bar-fill { height: 100%; border-radius: 99px; background: var(--accent); }
+    .bar-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--amber); }
+    .up-lookup-form { display: flex; gap: 8px; margin-bottom: 12px; }
+    .up-lookup-form .search-input { flex: 1; }
+    .up-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .up-diff { font-size: 12px; color: var(--text-sec); line-height: 1.5; }
+    .pal-overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(2,6,23,.6); display: none; align-items: flex-start; justify-content: center; padding: 12vh 14px 0; }
+    .pal-overlay.open { display: flex; }
+    .pal-box { width: 100%; max-width: 560px; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+    .pal-input { width: 100%; border: none; outline: none; background: transparent; color: var(--text); font-size: 16px; padding: 16px; border-bottom: 1px solid var(--border); font-family: inherit; }
+    .pal-list { max-height: 50vh; overflow-y: auto; }
+    .pal-item { display: flex; justify-content: space-between; gap: 10px; padding: 11px 16px; cursor: pointer; font-size: 14px; }
+    .pal-item.sel, .pal-item:hover { background: var(--accent-bg); }
+    .pal-item small { color: var(--text-muted); font-size: 11px; }
+    .pal-foot { padding: 8px 16px; font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border); }
   </style>
 </head>
 <body>
@@ -1186,6 +1220,7 @@
       <div class="brand-sub" id="syncSubtitle">Connecting to Clan Command...</div>
     </div>
     <div class="topbar-actions">
+      <button class="icon-btn" onclick="upPalOpen()" title="Search (Ctrl/Cmd + K)" aria-label="Search">🔍</button>
       <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle Light/Dark Theme">☀️</button>
       <button class="icon-btn" onclick="openApiModal()" title="Apps Script Endpoint Settings">⚙️</button>
       <button class="icon-btn primary" id="syncBtn" onclick="forceClanSync()" title="Fetch Latest Clan Data">
@@ -1275,6 +1310,31 @@
     </div>
   </section>
 
+
+  <!-- ============================================================
+       TAB: RANKED (Meta weather, Tier list, Ladder)
+  ============================================================ -->
+  <section id="tab-ranked" class="tab-pane">
+    <div class="chip-row" id="upRankedChips" role="group" aria-label="Ranked sections"></div>
+    <div id="upRankedBody"></div>
+  </section>
+
+  <!-- ============================================================
+       TAB: LOOKUP (any player tag)
+  ============================================================ -->
+  <section id="tab-lookup" class="tab-pane">
+    <section class="panel">
+      <div class="panel-title">🔎 Look up any player</div>
+      <div class="up-sub">Any tag, in or out of the clan. Ranked attacks, defenses and army read straight from their battle log.</div>
+      <div class="up-lookup-form">
+        <input type="search" id="upTagInput" class="search-input" placeholder="#PLAYERTAG" autocapitalize="characters" autocomplete="off" onkeydown="if(event.key==='Enter')upDoLookup()" />
+        <button class="btn-sync-primary" style="padding:0 18px;" onclick="upDoLookup()">Look up</button>
+      </div>
+      <div class="chip-row" id="upRecentChips"></div>
+    </section>
+    <div id="upLookupBody"></div>
+  </section>
+
   <footer class="app-footer">
     Stats &amp; assets powered by Supercell API &amp; <a href="https://clashk.ing" target="_blank" rel="noopener noreferrer">ClashKing (clashk.ing)</a>
   </footer>
@@ -1287,6 +1347,12 @@
   <div class="bottom-nav-inner">
     <button class="nav-item active" data-tab="roster" onclick="switchTab('roster', this)">
       <span class="nav-ico">🛡️</span>Roster
+    </button>
+    <button class="nav-item" data-tab="ranked" onclick="switchTab('ranked', this)">
+      <span class="nav-ico">🏆</span>Ranked
+    </button>
+    <button class="nav-item" data-tab="lookup" onclick="switchTab('lookup', this)">
+      <span class="nav-ico">🔎</span>Lookup
     </button>
     <a class="nav-item" href="bases.html">
       <span class="nav-ico">🏰</span>Bases
@@ -1337,6 +1403,15 @@
       <button class="action-btn" onclick="resetApiUrl()">Reset Default</button>
       <button class="btn-sync-primary" style="padding:0 18px;" onclick="saveApiUrl()">Save &amp; Reload</button>
     </div>
+  </div>
+</div>
+
+<!-- COMMAND PALETTE -->
+<div id="upPal" class="pal-overlay" onclick="if(event.target===this)upPalClose()">
+  <div class="pal-box">
+    <input id="upPalInput" class="pal-input" placeholder="Search players, tabs, or paste a #tag…" oninput="upPalSel=0;upPalRender()" autocomplete="off" />
+    <div id="upPalList" class="pal-list"></div>
+    <div class="pal-foot">↑↓ to move · Enter to open · Esc to close</div>
   </div>
 </div>
 
@@ -1692,6 +1767,7 @@ async function loadDashboard() {
     state.playerSlotCounts = (data.playerSlotCounts && typeof data.playerSlotCounts === "object") ? data.playerSlotCounts : {};
     state.myAccounts = loadMyAccounts();
     state.globalMeta = data.globalMeta || null;
+    state.leagueBenchmarks = data.leagueBenchmarks || {};
     state.clanHistory = Array.isArray(data.clanHistory) ? data.clanHistory : [];
     state.lastSyncTs = data.lastSyncTs || 0;
     setStaticDataMap(data.staticDataMap || {});
@@ -3921,6 +3997,7 @@ function switchTab(tabKey, btnEl) {
   if (pane) pane.classList.add("active");
   if (btnEl) btnEl.classList.add("active");
   window.scrollTo({ top: 0, behavior: "smooth" });
+  if (typeof upOnTab === "function") upOnTab(tabKey);
 }
 
 /* ============================================================
@@ -3969,6 +4046,276 @@ function showToast(msg) {
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove("show"), 3000);
 }
+
+/* ============================================================
+   UPGRADE PACK — Ranked tab, Lookup tab, Command palette
+   (inspired by goofygoblins.gg: meta weather, tier lists, ladder, look-up, Ctrl+K)
+============================================================ */
+const UP = { ranked: "weather", weather: null, ladder: null, ladderScope: 100, lookup: null, busy: {} };
+
+async function upApi(action, params) {
+  const qs = new URLSearchParams(Object.assign({ action: action, _t: Date.now() }, params || {})).toString();
+  const res = await fetch(`${getWebAppUrl()}?${qs}`);
+  const data = await res.json();
+  if (data && data.error && !data.status) throw new Error(data.error);
+  return data;
+}
+function upAgo(ts) { return ts ? `Read ${formatRelTime(ts)}` : "Not read yet"; }
+function upUnitNames(list) {
+  return (Array.isArray(list) ? list : []).map(u => typeof u === "string" ? u : (u && u.name) || "").filter(Boolean);
+}
+function upTop100() { return (state.globalMeta && state.globalMeta.cohorts && state.globalMeta.cohorts.top100) || null; }
+
+/* ---------- tab routing hook ---------- */
+function upOnTab(tab) {
+  try { history.replaceState(null, "", tab === "roster" ? location.pathname + location.search : "#" + tab); } catch (e) {}
+  if (tab === "ranked") upRenderRanked();
+  if (tab === "lookup") upRenderRecents();
+}
+function upGoTab(tab) {
+  const btn = document.querySelector(`.nav-item[data-tab="${tab}"]`);
+  switchTab(tab, btn);
+}
+
+/* ---------- RANKED TAB ---------- */
+function upRenderRanked() {
+  const chips = [["weather", "🌤️ Meta weather"], ["tiers", "🏆 Tier list"], ["ladder", "📈 Ladder"], ["usage", "🧰 Most used"]];
+  document.getElementById("upRankedChips").innerHTML = chips.map(([id, l]) =>
+    `<button class="chip ${UP.ranked === id ? "active" : ""}" onclick="UP.ranked='${id}';upRenderRanked()">${l}</button>`).join("");
+  const body = document.getElementById("upRankedBody");
+  if (UP.ranked === "weather") return upRenderWeather(body);
+  if (UP.ranked === "tiers") return upRenderTiers(body);
+  if (UP.ranked === "ladder") return upRenderLadder(body);
+  return upRenderUsage(body);
+}
+
+async function upRenderWeather(body) {
+  body.innerHTML = `<section class="panel"><div class="panel-title">Meta weather</div><div class="up-sub">Which Top 100 armies are warming up or cooling down.</div><div id="upWx">Loading…</div></section>`;
+  try {
+    if (!UP.weather) UP.weather = await upApi("getMetaWeather");
+    const w = UP.weather, rows = (w.rows || []).slice();
+    const el = document.getElementById("upWx"); if (!el) return;
+    if (!rows.length) { el.innerHTML = `<div class="up-meta">No Top 100 meta cached yet. Open Settings (⚙️) and tap Refresh Meta.</div>`; return; }
+    const hasBase = !!w.baselineAt;
+    rows.sort((a, b) => (b.delta || 0) - (a.delta || 0));
+    el.innerHTML = `<div class="up-fresh" style="margin-bottom:8px;">${upAgo(w.updatedAt)} · ${hasBase ? "vs " + formatRelTime(w.baselineAt).replace(" ago", "") + " ago" : "collecting history, trends appear after ~3 days"}</div>` +
+      rows.map(r => {
+        const d = r.delta, cls = d === null ? "up-flat" : d > 0.4 ? "up-up" : d < -0.4 ? "up-down" : "up-flat";
+        const lab = d === null ? (r.isNew ? "NEW" : "–") : (d > 0 ? "▲ +" : d < 0 ? "▼ " : "") + d.toFixed(1);
+        const tag = d === null ? "" : d > 1 ? "Warming up" : d < -1 ? "Cooling down" : "Steady";
+        return `<div class="up-row"><div class="up-grow"><div class="up-name">${escHtml(r.name)}</div><div class="up-meta">${r.usage.toFixed(1)}% of Top 100 attacks ${tag ? "· " + tag : ""}</div></div><div class="up-num ${cls}">${lab}</div></div>`;
+      }).join("");
+  } catch (e) {
+    const el = document.getElementById("upWx");
+    if (el) el.innerHTML = `<div class="up-meta">Could not load meta weather. Is Upgrade.gs deployed? (${escHtml(e.message)})</div>`;
+  }
+}
+
+function upTierize(archs) {
+  const n = archs.length; if (!n) return {};
+  const rank = (arr, key) => { const s = arr.slice().sort((a, b) => (Number(a[key]) || 0) - (Number(b[key]) || 0)); return a => (s.indexOf(a)) / Math.max(1, n - 1); };
+  const rU = rank(archs, "usageRate"), rT = rank(archs, "threeStarRate");
+  const out = { S: [], A: [], B: [], C: [], D: [] };
+  archs.forEach(a => {
+    const sc = 0.5 * rU(a) + 0.5 * rT(a);
+    out[sc >= 0.8 ? "S" : sc >= 0.6 ? "A" : sc >= 0.4 ? "B" : sc >= 0.2 ? "C" : "D"].push(a);
+  });
+  return out;
+}
+function upRenderTiers(body) {
+  const c = upTop100();
+  const archs = c && Array.isArray(c.topArchetypes) ? c.topArchetypes : [];
+  if (!archs.length) { body.innerHTML = `<section class="panel"><div class="up-meta">No Top 100 meta cached yet.</div></section>`; return; }
+  const t = upTierize(archs);
+  body.innerHTML = `<section class="panel"><div class="panel-title">Army tier list</div>
+    <div class="up-sub">Ranked by an even blend of pick rate and 3★ rate across the Top 100. ${upAgo(state.globalMeta && state.globalMeta.updatedAt)}</div>
+    ${["S", "A", "B", "C", "D"].map(k => `<div class="tier-row"><div class="tier-tag tier-${k}">${k}</div><div class="tier-items">${
+      t[k].length ? t[k].map(a => { const u = buildArchetypeCopyUrl(a);
+        return `<a class="mini-badge ds" style="text-decoration:none;" ${u ? `href="${escHtml(u)}" target="_blank" rel="noopener noreferrer"` : ""} title="${Number(a.usageRate).toFixed(1)}% pick · ${Number(a.threeStarRate).toFixed(1)}% 3★">${escHtml(a.name)}</a>`; }).join("") : `<span class="tier-empty">none</span>`}</div></div>`).join("")}
+    <div class="up-meta" style="margin-top:6px;">Tap an army to copy it into the game. Tiers are relative to the armies currently in the sample.</div></section>`;
+}
+
+async function upRenderLadder(body) {
+  body.innerHTML = `<section class="panel"><div class="panel-title">The ladder right now</div><div class="up-sub">Global top players, refreshed every few minutes.</div><div id="upLd">Loading…</div></section>`;
+  try {
+    if (!UP.ladder || Date.now() - UP.ladder.fetchedAt > 180000) UP.ladder = await upApi("getLadder", { limit: 100 });
+    const el = document.getElementById("upLd"); if (!el) return;
+    if (UP.ladder.status === "error") { el.innerHTML = `<div class="up-meta">${escHtml(UP.ladder.error)}</div>`; return; }
+    const mine = new Set(state.myAccounts || []);
+    el.innerHTML = `<div class="up-fresh" style="margin-bottom:8px;">${upAgo(UP.ladder.fetchedAt)}</div>` + UP.ladder.rows.slice(0, 50).map(r => {
+      const mv = r.prev && r.rank ? r.prev - r.rank : 0, cls = mv > 0 ? "up-up" : mv < 0 ? "up-down" : "up-flat";
+      return `<div class="up-row cat-click" onclick="upLookupTag('${escHtml(r.tag)}')">
+        <div class="up-num" style="width:34px;text-align:left;">${r.rank}</div>
+        <div class="up-grow"><div class="up-name">${escHtml(r.name)} ${mine.has(r.tag) ? "⭐" : ""}</div><div class="up-meta">${escHtml(r.clan || "No clan")}</div></div>
+        <div class="up-num ${cls}" style="width:46px;">${mv > 0 ? "▲" + mv : mv < 0 ? "▼" + (-mv) : "–"}</div>
+        <div class="up-num" style="width:56px;">${r.trophies.toLocaleString()}</div></div>`;
+    }).join("");
+  } catch (e) {
+    const el = document.getElementById("upLd");
+    if (el) el.innerHTML = `<div class="up-meta">Could not load the ladder (${escHtml(e.message)}).</div>`;
+  }
+}
+
+function upRenderUsage(body) {
+  const c = upTop100();
+  if (!c) { body.innerHTML = `<section class="panel"><div class="up-meta">No Top 100 meta cached yet.</div></section>`; return; }
+  const sect = (title, list) => {
+    const arr = (Array.isArray(list) ? list : []).slice(0, 8).map(x => {
+      const nm = typeof x === "string" ? x : (x && (x.name || x.label)) || "";
+      const v = x && (x.usageRate ?? x.rate ?? x.pct ?? x.usage);
+      return nm ? `<span class="mini-badge ds">${escHtml(nm)}${v !== undefined && !isNaN(Number(v)) ? ` ${Number(v).toFixed(0)}%` : ""}</span>` : "";
+    }).join("");
+    return arr ? `<div class="cat-box" style="margin-bottom:10px;"><div class="up-name" style="margin-bottom:6px;">${title}</div><div class="badge-row">${arr}</div></div>` : "";
+  };
+  const eqRaw = c.topEquipment && typeof c.topEquipment === "object"
+    ? (Array.isArray(c.topEquipment) ? c.topEquipment : Object.values(c.topEquipment).flat()) : [];
+  const eqBest = {};
+  eqRaw.forEach(x => {
+    const nm = x && x.name; if (!nm) return;
+    if (!eqBest[nm] || (Number(x.usageRate) || 0) > (Number(eqBest[nm].usageRate) || 0)) eqBest[nm] = x;
+  });
+  const eqList = Object.values(eqBest).sort((a, b) => (Number(b.usageRate) || 0) - (Number(a.usageRate) || 0));
+  body.innerHTML = `<section class="panel"><div class="panel-title">What the Top 100 use</div><div class="up-sub">${Number(c.rankedAttacksAnalyzed || 0).toLocaleString()} Ranked attacks analyzed · avg ${Number(c.avgThreeStarRate || 0).toFixed(1)}% 3★</div>
+    ${sect("Troops", c.topTroops)}${sect("Spells", c.topSpells)}${sect("Siege machines", c.topSieges)}${sect("Hero equipment", eqList)}${sect("Pets", c.topPets)}</section>`;
+}
+
+/* ---------- LOOKUP TAB ---------- */
+function upRecents() { try { return JSON.parse(localStorage.getItem("molly_recent_lookups") || "[]"); } catch (e) { return []; } }
+function upSaveRecent(tag, name) {
+  const list = upRecents().filter(r => r.tag !== tag); list.unshift({ tag, name });
+  try { localStorage.setItem("molly_recent_lookups", JSON.stringify(list.slice(0, 6))); } catch (e) {}
+}
+function upRenderRecents() {
+  const el = document.getElementById("upRecentChips"); if (!el) return;
+  const mine = (state.myAccounts || []).map(t => { const p = state.players.find(x => x.tag === t); return { tag: t, name: p ? p.name : t }; });
+  const all = mine.concat(upRecents().filter(r => !mine.some(m => m.tag === r.tag)));
+  el.innerHTML = all.map(r => `<button class="chip" onclick="upLookupTag('${escHtml(r.tag)}')">${escHtml(r.name)}</button>`).join("");
+}
+function upLookupTag(tag) { upGoTab("lookup"); document.getElementById("upTagInput").value = tag; upDoLookup(); }
+
+async function upDoLookup() {
+  const tag = normalizeTag(document.getElementById("upTagInput").value.replace(/\s+/g, ""));
+  const body = document.getElementById("upLookupBody");
+  if (tag.length < 4) { showToast("Enter a player tag"); return; }
+  body.innerHTML = `<section class="panel" style="text-align:center;color:var(--text-muted);">Reading ${escHtml(tag)}…</section>`;
+  try {
+    const d = await upApi("lookupPlayer", { tag });
+    if (d.status === "error") { body.innerHTML = `<section class="panel"><div class="up-meta">${escHtml(d.error)}</div></section>`; return; }
+    upSaveRecent(d.player.tag, d.player.name); upRenderRecents();
+    body.innerHTML = upLookupHtml(d);
+  } catch (e) {
+    body.innerHTML = `<section class="panel"><div class="up-meta">Lookup failed. Make sure Upgrade.gs is deployed and doGet is wired up. (${escHtml(e.message)})</div></section>`;
+  }
+}
+
+function upLeagueBaseline(league) {
+  const lb = state.leagueBenchmarks || {};
+  const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const want = norm(league);
+  for (const k in lb) if (norm(k) === want) return Number(lb[k].threeStarRate) || null;
+  return null;
+}
+function upBar(val, mark, label) {
+  const v = Math.max(0, Math.min(100, val));
+  return `<div class="bar-track"><div class="bar-fill" style="width:${v}%"></div>${mark != null ? `<div class="bar-mark" style="left:${Math.max(0, Math.min(100, mark))}%"></div>` : ""}</div>`;
+}
+function upLookupHtml(d) {
+  const p = d.player, a = d.attacks, df = d.defenses, top = upTop100();
+  const pros = top ? Number(top.avgThreeStarRate) || null : null;
+  const lg = upLeagueBaseline(p.league);
+  const verdict = !a.n ? "No Ranked attacks in the recent battle log." :
+    pros && a.tripleRate >= pros ? "At pro level. Top 100 average is " + pros.toFixed(1) + "%." :
+    lg && a.tripleRate >= lg ? "Above the " + escHtml(p.league) + " average of " + lg.toFixed(1) + "%." :
+    lg ? "Below the " + escHtml(p.league) + " average of " + lg.toFixed(1) + "%." : "Compare against the Top 100 below.";
+  const armies = d.armies.map(r => {
+    return `<div class="up-row"><div class="up-grow"><div class="up-name">${escHtml(r.name)}</div><div class="up-meta">${r.attacks} attacks · ${r.triples} triples · ${r.avgDestruction}% avg</div></div>
+      <div class="up-num">${r.tripleRate}%</div>${r.armyCode ? `<a class="copy-army-btn" target="_blank" rel="noopener noreferrer" href="https://link.clashofclans.com/en?action=CopyArmy&army=${encodeURIComponent(r.armyCode)}">Copy</a>` : ""}</div>`;
+  }).join("") || `<div class="up-meta">No army data in the log.</div>`;
+  return `
+  <section class="panel">
+    <div class="panel-title">${escHtml(p.name)} <span class="mini-badge ds">TH${p.th}</span></div>
+    <div class="up-sub">${escHtml(p.tag)} · ${escHtml(p.league || "Unranked")} · ${p.trophies.toLocaleString()} trophies${p.clan ? " · " + escHtml(p.clan) : ""}<br>${upAgo(d.fetchedAt)}</div>
+    <div class="up-grid3">
+      <div class="kpi-card"><div class="kpi-label">3★ rate</div><div class="kpi-val">${a.tripleRate}%</div><div class="kpi-sub">${a.triples}/${a.n} attacks</div></div>
+      <div class="kpi-card"><div class="kpi-label">Avg dest.</div><div class="kpi-val">${a.avgDestruction}%</div><div class="kpi-sub">${a.avgStars}★ avg</div></div>
+      <div class="kpi-card"><div class="kpi-label">Base held</div><div class="kpi-val">${df.n ? (100 - df.tripleTakenRate).toFixed(0) : "–"}%</div><div class="kpi-sub">${df.n} defenses</div></div>
+    </div>
+    <div class="up-name" style="margin-bottom:6px;">Triple rate vs the field</div>
+    <div class="up-diff" style="margin-bottom:8px;">${verdict}</div>
+    ${upBar(a.tripleRate, pros)}
+    <div class="up-meta" style="margin-top:6px;">${pros ? `▮ Top 100 average ${pros.toFixed(1)}%` : ""} ${lg ? ` · ${escHtml(p.league)} average ${lg.toFixed(1)}%` : ""}</div>
+  </section>
+  <section class="panel"><div class="panel-title">Armies used</div><div class="up-sub">Grouped by their three biggest troops.</div>${armies}</section>
+  ${upBuildCheck(d)}`;
+}
+
+function upBuildCheck(d) {
+  const top = upTop100(); const my = d.armies[0];
+  if (!top || !Array.isArray(top.topArchetypes) || !my) return "";
+  const isTroop = u => !/spell|hero|pet|equip|siege/i.test(String((u && (u.category || u.type)) || ""));
+  const mine = new Set(upUnitNames((my.units || []).filter(isTroop)));
+  let best = null, bs = -1;
+  top.topArchetypes.forEach(a => {
+    const t = new Set(upUnitNames((Array.isArray(a.sampleArmy) ? a.sampleArmy : []).filter(isTroop))); if (!t.size) return;
+    let inter = 0; mine.forEach(x => { if (t.has(x)) inter++; });
+    const sc = inter / (mine.size + t.size - inter || 1); if (sc > bs) { bs = sc; best = { a, t }; }
+  });
+  if (!best || bs <= 0) return "";
+  const extra = [...mine].filter(x => !best.t.has(x)), missing = [...best.t].filter(x => !mine.has(x));
+  const url = buildArchetypeCopyUrl(best.a);
+  return `<section class="panel"><div class="panel-title">How the pros run it</div>
+    <div class="up-sub">Closest Top 100 build to ${escHtml(d.player.name)}'s most used army: <b>${escHtml(best.a.name)}</b> (${Number(best.a.usageRate).toFixed(1)}% pick, ${Number(best.a.threeStarRate).toFixed(1)}% 3★).</div>
+    <div class="up-diff">${extra.length ? `<b>Player adds:</b> ${extra.map(escHtml).join(", ")}<br>` : ""}${missing.length ? `<b>Pros also bring:</b> ${missing.map(escHtml).join(", ")}` : (extra.length ? "" : "Troop line-up matches the pro build.")}</div>
+    ${url ? `<a class="copy-army-btn" style="display:inline-block;margin-top:10px;" href="${escHtml(url)}" target="_blank" rel="noopener noreferrer">⚔️ Copy the pro build</a>` : ""}</section>`;
+}
+
+/* ---------- COMMAND PALETTE (Ctrl/Cmd+K) ---------- */
+let upPalSel = 0, upPalItems = [];
+function upPalOpen() {
+  document.getElementById("upPal").classList.add("open");
+  const i = document.getElementById("upPalInput"); i.value = ""; upPalRender(); setTimeout(() => i.focus(), 30);
+}
+function upPalClose() { document.getElementById("upPal").classList.remove("open"); }
+function upPalBuild(q) {
+  q = q.trim().toLowerCase();
+  const items = [
+    { t: "Roster", s: "Go to", run: () => upGoTab("roster") },
+    { t: "Ranked: meta weather", s: "Go to", run: () => { UP.ranked = "weather"; upGoTab("ranked"); } },
+    { t: "Ranked: tier list", s: "Go to", run: () => { UP.ranked = "tiers"; upGoTab("ranked"); } },
+    { t: "Ranked: ladder", s: "Go to", run: () => { UP.ranked = "ladder"; upGoTab("ranked"); } },
+    { t: "Look up a player", s: "Go to", run: () => { upGoTab("lookup"); setTimeout(() => document.getElementById("upTagInput").focus(), 50); } },
+    { t: "Base Vault", s: "Go to", run: () => { location.href = "bases.html"; } },
+    { t: "Sync clan data", s: "Action", run: () => forceClanSync() },
+    { t: "Toggle light/dark", s: "Action", run: () => toggleTheme() }
+  ].filter(x => !q || x.t.toLowerCase().includes(q));
+  const players = (state.players || []).filter(p => q && (p.name.toLowerCase().includes(q) || p.tag.toLowerCase().includes(q)))
+    .slice(0, 8).map(p => ({ t: p.name, s: `TH${p.thLevel} · ${p.tag}`, run: () => { upGoTab("roster"); openDrawer(p.tag); } }));
+  const tagLike = q && /^#?[0-9a-z]{4,12}$/i.test(q) && /\d|[a-z]/i.test(q) ? [{ t: `Look up ${normalizeTag(q)}`, s: "Any player", run: () => upLookupTag(normalizeTag(q)) }] : [];
+  return players.concat(tagLike, items);
+}
+function upPalRender() {
+  upPalItems = upPalBuild(document.getElementById("upPalInput").value);
+  upPalSel = Math.min(upPalSel, Math.max(0, upPalItems.length - 1));
+  document.getElementById("upPalList").innerHTML = upPalItems.map((x, i) =>
+    `<div class="pal-item ${i === upPalSel ? "sel" : ""}" onclick="upPalRun(${i})"><span>${escHtml(x.t)}</span><small>${escHtml(x.s)}</small></div>`).join("") ||
+    `<div class="pal-item"><span>No matches</span></div>`;
+}
+function upPalRun(i) { const it = upPalItems[i]; upPalClose(); if (it) it.run(); }
+
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); upPalOpen(); return; }
+  const open = document.getElementById("upPal") && document.getElementById("upPal").classList.contains("open");
+  if (!open) return;
+  if (e.key === "Escape") upPalClose();
+  else if (e.key === "ArrowDown") { e.preventDefault(); upPalSel = Math.min(upPalItems.length - 1, upPalSel + 1); upPalRender(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); upPalSel = Math.max(0, upPalSel - 1); upPalRender(); }
+  else if (e.key === "Enter") { e.preventDefault(); upPalRun(upPalSel); }
+});
+window.addEventListener("DOMContentLoaded", () => {
+  const h = (location.hash || "").replace("#", "");
+  if (h === "ranked" || h === "lookup") upGoTab(h);
+});
+
 </script>
 </body>
 </html>
