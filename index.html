@@ -1205,6 +1205,40 @@
     .pal-item.sel, .pal-item:hover { background: var(--accent-bg); }
     .pal-item small { color: var(--text-muted); font-size: 11px; }
     .pal-foot { padding: 8px 16px; font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border); }
+
+    /* ============================================================
+       VISUAL ARMY CARDS (icon-based)
+    ============================================================ */
+    .va-ico { position: relative; display: inline-flex; flex: 0 0 auto; vertical-align: middle; }
+    .va-ico img, .va-ico .va-mono { width: 100%; height: 100%; display: block; border-radius: 22%; object-fit: cover; background: var(--bg-input); border: 1px solid var(--border); box-sizing: border-box; }
+    .va-ico.round img, .va-ico.round .va-mono { border-radius: 50%; }
+    .va-mono { display: flex !important; align-items: center; justify-content: center; font-weight: 800; letter-spacing: -0.5px; color: var(--accent); background: var(--accent-bg) !important; border-color: var(--accent) !important; line-height: 1; overflow: hidden; }
+    .va-mono.cat-hero { color: var(--amber); background: var(--amber-bg) !important; border-color: var(--amber) !important; }
+    .va-mono.cat-spell { color: var(--purple); background: var(--purple-bg) !important; border-color: var(--purple) !important; }
+    .va-mono.cat-equipment { color: var(--green); background: var(--green-bg) !important; border-color: var(--green) !important; }
+    .va-count { position: absolute; right: -3px; bottom: -3px; min-width: 15px; padding: 0 3px; height: 15px; border-radius: 8px; background: rgba(2, 6, 23, 0.88); color: #fff; font: 700 10px/15px 'JetBrains Mono', monospace; text-align: center; box-sizing: border-box; border: 1px solid rgba(255,255,255,0.25); }
+    .va-card { display: flex; gap: 12px; align-items: stretch; justify-content: space-between; margin-bottom: 8px; }
+    .va-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    .va-troops { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .va-heroes { display: grid; grid-template-columns: repeat(2, minmax(0, auto)); gap: 6px 14px; justify-content: start; }
+    .va-hero { display: flex; align-items: center; gap: 4px; }
+    .va-sub { font: 600 10.5px 'JetBrains Mono', monospace; color: var(--text-muted); }
+    .va-cap { font-size: 10.5px; color: var(--text-muted); opacity: 0.8; overflow-wrap: anywhere; }
+    .va-diffs { display: flex; flex-wrap: wrap; gap: 4px; }
+    .va-right { flex: 0 0 auto; width: 84px; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 6px; }
+    .va-rate { font: 800 20px/1 'JetBrains Mono', monospace; color: var(--text); }
+    .va-bar { width: 100%; height: 5px; border-radius: 3px; background: var(--bg-subtle); overflow: hidden; }
+    .va-bar > i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+    .va-pill { font: 700 10.5px 'JetBrains Mono', monospace; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+    .va-pill.up { color: var(--green); background: var(--green-bg); border: 1px solid var(--green); }
+    .va-pill.down { color: var(--red); background: var(--red-bg); border: 1px solid var(--red); }
+    .va-pill.flat { color: var(--text-muted); background: var(--bg-input); border: 1px solid var(--border); }
+    .va-copy { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 8px; border: 1px solid var(--green); background: var(--green-bg); color: var(--green); text-decoration: none; white-space: nowrap; }
+    .va-copy:hover { background: var(--green); color: #062118; }
+    .va-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 7px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); text-decoration: none; color: var(--text); }
+    .va-chip:hover { border-color: var(--green); }
+    .va-chip-eq { display: inline-flex; gap: 3px; padding-left: 5px; border-left: 1px solid var(--border); }
+    .va-chip-pct { font: 700 10px 'JetBrains Mono', monospace; color: var(--text-muted); }
   </style>
 </head>
 <body>
@@ -1419,6 +1453,9 @@
 <div id="toast" class="toast"></div>
 
 <script>
+/* Unit icon host: swap to a local folder (e.g. "./unit-icons") later */
+const UNIT_ICON_BASE_URL = "https://media.goofygoblins.gg/unit-icons";
+
 /* ============================================================
    CONFIGURATION — REPLACE WITH YOUR DEPLOYED APPS SCRIPT URL
 ============================================================ */
@@ -2897,6 +2934,166 @@ function buildArchetypeCopyUrl(arch) {
   return buildCocArmyLink(arch && arch.troops, arch && arch.spells);
 }
 
+/* ============================================================
+   VISUAL ARMY CARD (icon-based)
+============================================================ */
+const VA_FILLER = new Set(["archer", "barbarian", "goblin", "sneaky goblin", "minion", "wall breaker", "super wall breaker", "headhunter", "giant"]);
+
+function toSnakeSlug(name) {
+  return String(name == null ? "" : name)
+    .normalize("NFKD").replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s_-]/g, "")      // strip periods/punctuation: L.A.S.S.I -> lassi, P.E.K.K.A -> pekka
+    .trim()
+    .replace(/[\s-]+/g, "_")
+    .replace(/_+/g, "_");
+}
+
+function vaNormCategory(category) {
+  const c = String(category || "").toLowerCase().replace(/[\s_-]/g, "");
+  if (c === "hero") return "hero";
+  if (c === "pet") return "pet";
+  if (c === "equipment" || c === "heroequipment") return "equipment";
+  if (c === "spell") return "spell";
+  if (c === "siege" || c === "siegemachine") return "siege";
+  return "troop";
+}
+
+function unitIconUrl(name, category) {
+  const cat = vaNormCategory(category);
+  let slug = toSnakeSlug(name);
+  if (!slug) return "";
+  if (cat === "spell") {
+    if (!/_spell$/.test(slug)) slug += "_spell";     // ClashKing "Rage" -> rage_spell
+    return `${UNIT_ICON_BASE_URL}/spells/${slug}.webp`;
+  }
+  if (cat === "equipment") return `${UNIT_ICON_BASE_URL}/equipment/${slug}.webp`;
+  if (cat === "hero") return `${UNIT_ICON_BASE_URL}/heroes/${slug}/icon.webp`;
+  if (cat === "pet") return `${UNIT_ICON_BASE_URL}/pets/${slug}/icon.webp`;
+  return `${UNIT_ICON_BASE_URL}/troops/${slug}/icon.webp`;   // troop + siege
+}
+
+// onerror handler: swap a missing image for a styled monogram badge (never a broken-image icon)
+function vaIconFail(img) {
+  if (!img || !img.parentNode) return;
+  img.onerror = null;
+  const nm = img.getAttribute("data-name") || "";
+  const cat = img.getAttribute("data-cat") || "troop";
+  const words = nm.replace(/[^A-Za-z0-9\s.-]/g, "").split(/[\s.-]+/).filter(Boolean);
+  const txt = (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || "?").slice(0, 2)).toUpperCase();
+  const box = document.createElement("span");
+  box.className = "va-mono cat-" + cat;
+  box.title = nm;
+  box.textContent = txt;
+  const px = parseFloat(img.getAttribute("data-px")) || 24;
+  box.style.fontSize = Math.max(8, Math.round(px * 0.36)) + "px";
+  img.parentNode.replaceChild(box, img);
+}
+
+function renderUnitIcon(name, category, sizePx, countBadge) {
+  const cat = vaNormCategory(category);
+  const px = Number(sizePx) || 24;
+  const url = unitIconUrl(name, cat);
+  const nm = String(name || "");
+  const badge = (countBadge !== undefined && countBadge !== null && countBadge !== "" && Number(countBadge) !== 0)
+    ? `<span class="va-count">${escHtml(String(countBadge))}</span>` : "";
+  const img = url
+    ? `<img src="${escHtml(url)}" alt="${escHtml(nm)}" title="${escHtml(nm)}" width="${px}" height="${px}" loading="lazy" decoding="async" data-name="${escHtml(nm)}" data-cat="${cat}" data-px="${px}" onerror="vaIconFail(this)">`
+    : `<span class="va-mono cat-${cat}" title="${escHtml(nm)}" style="font-size:${Math.max(8, Math.round(px * 0.36))}px">${escHtml((nm.slice(0, 2) || "?").toUpperCase())}</span>`;
+  return `<span class="va-ico${cat === "hero" ? " round" : ""}" style="width:${px}px;height:${px}px;">${img}${badge}</span>`;
+}
+
+function vaCat(u) {
+  try { return typeof classifyUnitClient === "function" ? classifyUnitClient(u) : vaNormCategory(u && u.type); }
+  catch (e) { return vaNormCategory(u && u.type); }
+}
+
+// Core troops: key troops of the archetype (non-filler), by deployed count; falls back to arch.troops names
+function vaCoreTroops(arch, limit) {
+  const army = Array.isArray(arch && arch.sampleArmy) ? arch.sampleArmy : [];
+  const keys = new Set((Array.isArray(arch && arch.troops) ? arch.troops : []).map(t => String(t).toLowerCase()));
+  const troops = army.filter(u => u && u.name && (() => { const c = vaCat(u); return c === "troop" || c === "siege"; })());
+  const nonFiller = troops.filter(u => !VA_FILLER.has(String(u.name).toLowerCase()));
+  let pool = nonFiller.filter(u => keys.has(String(u.name).toLowerCase()));
+  if (pool.length < 2) pool = nonFiller;
+  pool = pool.slice().sort((a, b) => (Number(b.count) || 1) - (Number(a.count) || 1));
+  if (pool.length) return pool.slice(0, limit).map(u => ({ name: String(u.name), count: Number(u.count) || 1, category: vaCat(u) }));
+  return (Array.isArray(arch && arch.troops) ? arch.troops : []).slice(0, limit).map(n => ({ name: String(n), count: 0, category: "troop" }));
+}
+
+function vaHeroes(arch, limit) {
+  const army = Array.isArray(arch && arch.sampleArmy) ? arch.sampleArmy : [];
+  return army.filter(u => u && u.name && vaCat(u) === "hero").slice(0, limit).map(h => ({
+    name: String(h.name),
+    equipment: (Array.isArray(h.equipment) ? h.equipment : []).map(e => typeof e === "string" ? e : String((e && e.name) || "")).filter(Boolean).slice(0, 2)
+  }));
+}
+
+function vaDeltaPill(opts) {
+  if (!opts) return "";
+  if (opts.isNew) return `<span class="va-pill up">NEW</span>`;
+  const d = opts.delta;
+  if (d === null || d === undefined || isNaN(Number(d))) return "";
+  const n = Number(d);
+  if (n > 0.05) return `<span class="va-pill up">+${n.toFixed(1)}%</span>`;
+  if (n < -0.05) return `<span class="va-pill down">${n.toFixed(1)}%</span>`;
+  return `<span class="va-pill flat">0.0%</span>`;
+}
+
+function renderVisualArmyCard(arch, opts) {
+  arch = arch || {};
+  opts = opts || {};
+  const usage = Number(arch.usageRate) || 0;
+  const three = Number(arch.threeStarRate) || 0;
+  const count = Number(arch.count) || 0;
+  const name = String(arch.name || "Unknown Army");
+  const core = vaCoreTroops(arch, 3);
+  const heroes = vaHeroes(arch, 4);
+  const diffs = Array.isArray(arch.differentiators) ? arch.differentiators : [];
+  const copyUrl = buildArchetypeCopyUrl(arch);
+
+  const troopsRow = core.length
+    ? `<div class="va-troops">${core.map(t => renderUnitIcon(t.name, t.category, 36, t.count > 1 ? t.count : "")).join("")}</div>` : "";
+  const heroGrid = heroes.length
+    ? `<div class="va-heroes">${heroes.map(h => `<div class="va-hero">${renderUnitIcon(h.name, "hero", 24)}${h.equipment.map(e => renderUnitIcon(e, "equipment", 20)).join("")}</div>`).join("")}</div>` : "";
+  const sub = `<div class="va-sub" title="${escHtml(name)}">${count ? count.toLocaleString() + " atk · " : ""}${three.toFixed(1)}% 3★</div>`;
+  const cap = `<div class="va-cap">${opts.rank ? `#${escHtml(String(opts.rank))} · ` : ""}${escHtml(name)}${opts.tag ? " · " + escHtml(opts.tag) : ""}</div>`;
+  const diffRow = diffs.length ? `<div class="va-diffs">${diffs.map(d => `<span class="mini-badge purp">${escHtml(d)}</span>`).join("")}</div>` : "";
+
+  return `
+    <div class="cat-box va-card" data-variant="${escHtml(arch.variantKey || arch.name || "")}">
+      <div class="va-left">
+        ${cap}
+        ${troopsRow}
+        ${heroGrid}
+        ${sub}
+        ${diffRow}
+      </div>
+      <div class="va-right">
+        <div style="width:100%;text-align:right;">
+          <div class="va-rate">${usage.toFixed(1)}%</div>
+          <div class="va-bar" style="margin-top:5px;"><i style="width:${Math.max(2, Math.min(100, usage))}%"></i></div>
+        </div>
+        ${vaDeltaPill(opts)}
+        ${copyUrl ? `<a class="va-copy" href="${escHtml(copyUrl)}" target="_blank" rel="noopener noreferrer">Copy</a>` : ""}
+      </div>
+    </div>`;
+}
+
+// Compact chip for tier rows: 2-3 core troop icons + signature hero equipment, one-tap copy
+function renderArmyChip(arch) {
+  arch = arch || {};
+  const core = vaCoreTroops(arch, 3);
+  const eq = [];
+  vaHeroes(arch, 4).forEach(h => h.equipment.forEach(e => { if (eq.indexOf(e) < 0) eq.push(e); }));
+  const u = buildArchetypeCopyUrl(arch);
+  const tip = `${arch.name || "Army"} · ${(Number(arch.usageRate) || 0).toFixed(1)}% pick · ${(Number(arch.threeStarRate) || 0).toFixed(1)}% 3★`;
+  const inner = (core.length ? core.map(t => renderUnitIcon(t.name, t.category, 28, t.count > 1 ? t.count : "")).join("") : `<span class="va-cap">${escHtml(arch.name || "Army")}</span>`)
+    + (eq.length ? `<span class="va-chip-eq">${eq.slice(0, 3).map(e => renderUnitIcon(e, "equipment", 20)).join("")}</span>` : "")
+    + `<span class="va-chip-pct">${(Number(arch.usageRate) || 0).toFixed(1)}%</span>`;
+  return `<a class="va-chip" ${u ? `href="${escHtml(u)}" target="_blank" rel="noopener noreferrer"` : ""} title="${escHtml(tip)}">${inner}</a>`;
+}
+
 function setMetaCohort(which) {
   state.metaCohort = which === "clan" ? "clan" : "top100";
   try { localStorage.setItem("molly_meta_cohort", state.metaCohort); } catch (e) {}
@@ -2954,29 +3151,7 @@ function renderMetaPanel() {
         : "No Top 100 meta cached yet — tap Refresh Global Meta."}
     </div>`;
   } else {
-    listHtml = archs.map((arch, i) => {
-      const usage = Number(arch.usageRate) || 0;
-      const three = Number(arch.threeStarRate) || 0;
-      const dest  = Number(arch.avgDestruction) || 0;
-      const diffs = Array.isArray(arch.differentiators) ? arch.differentiators : [];
-      const copyUrl = buildArchetypeCopyUrl(arch);
-      return `
-        <div class="cat-box meta-arch">
-          <div class="meta-arch-top">
-            <div style="display:flex;align-items:center;gap:7px;min-width:0;">
-              <span class="mini-badge amb">${i + 1}</span>
-              <span class="meta-arch-name">${escHtml(arch.name || "Unknown Army")}</span>
-            </div>
-            ${copyUrl ? `<a class="copy-army-btn" href="${escHtml(copyUrl)}" target="_blank" rel="noopener noreferrer">⚔️ Copy Army</a>` : ""}
-          </div>
-          <div class="badge-row">
-            <span class="mini-badge ds">${usage.toFixed(1)}% pick</span>
-            <span class="mini-badge in">${three.toFixed(1)}% 3★</span>
-            <span class="mini-badge">${dest.toFixed(1)}% dest</span>
-            ${diffs.map(d => `<span class="mini-badge purp">${escHtml(d)}</span>`).join("")}
-          </div>
-        </div>`;
-    }).join("");
+    listHtml = archs.map((arch, i) => renderVisualArmyCard(arch, { rank: i + 1 })).join("");
   }
 
   body.innerHTML = `
@@ -4103,7 +4278,8 @@ async function upRenderWeather(body) {
         const d = r.delta, cls = d === null ? "up-flat" : d > 0.4 ? "up-up" : d < -0.4 ? "up-down" : "up-flat";
         const lab = d === null ? (r.isNew ? "NEW" : "–") : (d > 0 ? "▲ +" : d < 0 ? "▼ " : "") + d.toFixed(1);
         const tag = d === null ? "" : d > 1 ? "Warming up" : d < -1 ? "Cooling down" : "Steady";
-        return `<div class="up-row"><div class="up-grow"><div class="up-name">${escHtml(r.name)}</div><div class="up-meta">${r.usage.toFixed(1)}% of Top 100 attacks ${tag ? "· " + tag : ""}</div></div><div class="up-num ${cls}">${lab}</div></div>`;
+        const arch = Object.assign({ name: r.name, usageRate: r.usage }, r.arch || {});
+        return renderVisualArmyCard(arch, { delta: r.delta, isNew: r.isNew, tag: tag });
       }).join("");
   } catch (e) {
     const el = document.getElementById("upWx");
@@ -4130,8 +4306,7 @@ function upRenderTiers(body) {
   body.innerHTML = `<section class="panel"><div class="panel-title">Army tier list</div>
     <div class="up-sub">Ranked by an even blend of pick rate and 3★ rate across the Top 100. ${upAgo(state.globalMeta && state.globalMeta.updatedAt)}</div>
     ${["S", "A", "B", "C", "D"].map(k => `<div class="tier-row"><div class="tier-tag tier-${k}">${k}</div><div class="tier-items">${
-      t[k].length ? t[k].map(a => { const u = buildArchetypeCopyUrl(a);
-        return `<a class="mini-badge ds" style="text-decoration:none;" ${u ? `href="${escHtml(u)}" target="_blank" rel="noopener noreferrer"` : ""} title="${Number(a.usageRate).toFixed(1)}% pick · ${Number(a.threeStarRate).toFixed(1)}% 3★">${escHtml(a.name)}</a>`; }).join("") : `<span class="tier-empty">none</span>`}</div></div>`).join("")}
+      t[k].length ? t[k].map(a => renderArmyChip(a)).join("") : `<span class="tier-empty">none</span>`}</div></div>`).join("")}
     <div class="up-meta" style="margin-top:6px;">Tap an army to copy it into the game. Tiers are relative to the armies currently in the sample.</div></section>`;
 }
 
