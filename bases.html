@@ -1533,18 +1533,15 @@
 </div>
 
 <!-- ============================================================
-     BOTTOM NAVIGATION (2 COLUMNS — IDENTICAL TO index.html)
+     BOTTOM NAVIGATION (IDENTICAL TO index.html)
 ============================================================ -->
 <nav class="bottom-nav" aria-label="Molly Metrics Navigation">
-  <div class="bottom-nav-inner" style="grid-template-columns:repeat(4,1fr);">
+  <div class="bottom-nav-inner" style="grid-template-columns:repeat(3,1fr);">
     <a class="nav-item" href="index.html">
       <span class="nav-ico">🛡️</span>Roster
     </a>
     <a class="nav-item" href="index.html#ranked">
       <span class="nav-ico">🏆</span>Ranked
-    </a>
-    <a class="nav-item" href="index.html#lookup">
-      <span class="nav-ico">🔎</span>Lookup
     </a>
     <a class="nav-item active" href="bases.html" aria-current="page">
       <span class="nav-ico">🏰</span>Bases
@@ -1625,7 +1622,6 @@
     <div class="modal-body">
       <div class="tab-switch">
         <button type="button" id="tabBtnXImport" class="tab-switch-btn active" onclick="switchAddMode('x')">X / Twitter</button>
-        <button type="button" id="tabBtnDiscord" class="tab-switch-btn" onclick="switchAddMode('discord')">Discord</button>
         <button type="button" id="tabBtnYoutube" class="tab-switch-btn" onclick="switchAddMode('youtube')">YouTube</button>
         <button type="button" id="tabBtnManual" class="tab-switch-btn" onclick="switchAddMode('manual')">Manual</button>
       </div>
@@ -1641,84 +1637,6 @@
           <button type="submit" id="btnFetchXSubmit" class="btn-sync-primary" style="flex:1;height:40px;">Fetch &amp; Save Grouped Post</button>
         </div>
         <div id="xImportError" class="banner error" style="margin:0;"></div>
-      </form>
-
-      <!-- MODE C: DISCORD SCREENSHOT (OCR + AUTO-CROP) -->
-      <form id="discordImportForm" style="display:none;flex-direction:column;gap:10px;">
-        <div>
-          <label class="field-label">Discord Message Screenshot * (Ctrl+V, drop, or tap)</label>
-          <div id="discordDropZone" class="drop-zone">
-            <input id="discordFileInput" type="file" accept="image/*" style="display:none;" />
-            <div id="discordDropPlaceholder">
-              <div style="font-size:13px;font-weight:700;">Paste a Discord post screenshot or tap to browse</div>
-              <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Base is auto-cropped; text is read with Google Drive OCR</div>
-            </div>
-            <div id="discordPreviewWrap" style="display:none;">
-              <div id="discordImagePreviewRow" style="display:flex;gap:6px;justify-content:center;align-items:center;"></div>
-              <div id="discordCropStatus" style="font-size:11px;color:var(--text-muted);margin-top:6px;"></div>
-              <div style="margin-top:8px;">
-                <button type="button" class="action-btn danger" onclick="clearDiscordImage(event)">Remove Image</button>
-              </div>
-            </div>
-          </div>
-          <label id="discordUseFullRow" style="display:none;align-items:center;gap:7px;margin-top:7px;font-size:12px;font-weight:700;cursor:pointer;">
-            <input type="checkbox" id="discordUseFull" onchange="toggleDiscordUseFull(this.checked)" />
-            Use Full Uncropped Screenshot
-          </label>
-        </div>
-
-        <div>
-          <label class="field-label" for="discordPasteText">Or paste the Discord message text (skips OCR)</label>
-          <textarea id="discordPasteText" class="form-textarea" rows="3" placeholder="TenZz_GG Yesterday at 1:18 AM&#10;Caption...&#10;https://link.clashofclans.com/..."></textarea>
-          <div style="margin-top:6px;">
-            <button type="button" class="action-btn" onclick="parseDiscordPastedText()">Parse Text</button>
-          </div>
-        </div>
-
-        <div id="discordOcrStatus" style="font-size:12px;color:var(--text-muted);"></div>
-
-        <div id="discordReviewCard" class="panel" style="display:none;margin:0;padding:12px;flex-direction:column;gap:10px;">
-          <div style="font-size:12px;font-weight:800;">Review &amp; Confirm</div>
-          <div class="form-row-2">
-            <div>
-              <label class="field-label" for="discordCreator">Creator @Handle</label>
-              <input id="discordCreator" type="text" class="form-input" placeholder="@creator" />
-            </div>
-            <div>
-              <label class="field-label" for="discordPostDate">Post Date / Time</label>
-              <input id="discordPostDate" type="datetime-local" class="form-input" />
-            </div>
-          </div>
-          <div class="form-row-2">
-            <div>
-              <label class="field-label" for="discordTh">Town Hall</label>
-              <input id="discordTh" type="text" class="form-input" value="TH19" />
-            </div>
-            <div>
-              <label class="field-label" for="discordCc">CC Troops</label>
-              <input id="discordCc" type="text" class="form-input" placeholder="2 IG, 1 Furnace..." />
-            </div>
-          </div>
-          <div>
-            <label class="field-label" for="discordLinks">Clash Link(s) * (one per line)</label>
-            <textarea id="discordLinks" class="form-textarea" rows="3" placeholder="https://link.clashofclans.com/en/?action=OpenLayout&amp;id=..."></textarea>
-          </div>
-          <div class="form-row-2">
-            <div>
-              <label class="field-label" for="discordTags">Tags (comma-separated)</label>
-              <input id="discordTags" type="text" class="form-input" placeholder="Legend, Discord" />
-            </div>
-            <div>
-              <label class="field-label" for="discordNotes">Notes / Caption</label>
-              <input id="discordNotes" type="text" class="form-input" maxlength="140" />
-            </div>
-          </div>
-          <details>
-            <summary style="font-size:11px;color:var(--text-muted);cursor:pointer;">Raw OCR text</summary>
-            <pre id="discordRawText" class="mono" style="white-space:pre-wrap;font-size:10px;color:var(--text-muted);margin:6px 0 0;max-height:140px;overflow:auto;"></pre>
-          </details>
-          <button type="submit" id="btnDiscordSaveSubmit" class="btn-sync-primary" style="width:100%;">Save to Vault</button>
-        </div>
       </form>
 
       <!-- MODE D: YOUTUBE VIDEO (metadata + link unwrapping + 4-frame picker) -->
@@ -1769,6 +1687,7 @@
           <div>
             <label class="field-label" for="ytLinks">Clash Link(s) * (one per line)</label>
             <textarea id="ytLinks" class="form-textarea" rows="3" placeholder="https://link.clashofclans.com/en/?action=OpenLayout&amp;id=..."></textarea>
+            <div id="ytDupHint" style="display:none;margin-top:6px;font-size:12px;font-weight:600;color:var(--amber);"></div>
           </div>
           <div class="form-row-2">
             <div>
@@ -2044,7 +1963,6 @@ const state = {
   // Manual Upload & Lightbox & Confirm
   manualImageDataUrl: "",
   addMode: "x",
-  discord: { origDataUrl: "", croppedDataUrls: [], cropped: false, split: false, useFull: false, parsed: null, busy: false, seq: 0 },
   youtube: { parsed: null, slots: [], activeSlotIndex: 0, likes: 0, busy: false, seq: 0 },
   lightboxBaseId: null,
   lightboxImageIndex: 0,
@@ -2419,12 +2337,24 @@ async function saveBaseToBackend(candidateBase) {
 
     if (res.status === "success" && res.base) {
       const saved = normalizeBaseRecord(res.base);
+      // Older single-link posts absorbed by this earlier multi-link post are deleted by the backend: mirror that locally
+      const removedIds = Array.isArray(res.removedBaseIds) ? res.removedBaseIds.map(String) : [];
+      const removedBases = removedIds.length ? state.bases.filter(b => removedIds.indexOf(String(b.id)) > -1).map(b => ({ ...b })) : [];
+      if (removedIds.length) state.bases = state.bases.filter(b => removedIds.indexOf(String(b.id)) === -1);
       const idx = state.bases.findIndex(b => b.id === saved.id);
       const displaced = idx > -1 ? { ...state.bases[idx] } : null;
       if (idx > -1) state.bases[idx] = saved;
       else state.bases.unshift(saved);
 
       saveLocalCache();
+      if (removedBases.length && !res.replacedDuplicate) {
+        return {
+          action: "replaced_with_earlier",
+          canonicalId: saved.canonicalId,
+          originalBase: saved,
+          duplicateBase: removedBases[0]
+        };
+      }
       if (res.replacedDuplicate) {
         return {
           action: "replaced_with_earlier",
@@ -3335,14 +3265,12 @@ function openAddBaseModal(mode = "x") {
 }
 
 function switchAddMode(mode) {
-  if (mode !== "x" && mode !== "discord" && mode !== "youtube" && mode !== "manual") mode = "x";
+  if (mode !== "x" && mode !== "youtube" && mode !== "manual") mode = "x";
   state.addMode = mode;
   document.getElementById("tabBtnXImport").classList.toggle("active", mode === "x");
-  document.getElementById("tabBtnDiscord").classList.toggle("active", mode === "discord");
   document.getElementById("tabBtnYoutube").classList.toggle("active", mode === "youtube");
   document.getElementById("tabBtnManual").classList.toggle("active", mode === "manual");
   document.getElementById("xImportForm").style.display = mode === "x" ? "flex" : "none";
-  document.getElementById("discordImportForm").style.display = mode === "discord" ? "flex" : "none";
   document.getElementById("youtubeImportForm").style.display = mode === "youtube" ? "flex" : "none";
   document.getElementById("manualBaseForm").style.display = mode === "manual" ? "flex" : "none";
 }
@@ -3409,150 +3337,6 @@ async function compressImageToDataUrl(file) {
   return imageRegionToJpegDataUrl(img, 0, 0, img.width, img.height);
 }
 
-/* Looks for a dark vertical gap (>85% of a column matches the chat background) between 42% and 58% of the
-   cropped box's width. Works at native resolution (capped at 1600px wide) so thin gaps are not smoothed away.
-   Returns { leftW, rightX } in source-pixel units relative to the box, or null. */
-function findSideBySideSplit(img, sx, sy, sw, sh, isBgAtScaled) {
-  const k = Math.min(1, 1600 / sw);
-  const w = Math.max(1, Math.round(sw * k));
-  const h = Math.max(1, Math.round(sh * k));
-  const c = document.createElement("canvas");
-  c.width = w; c.height = h;
-  const ctx = c.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
-  const px = ctx.getImageData(0, 0, w, h).data;
-
-  const darkEnough = (i) => {
-    const r = px[i], g = px[i + 1], b = px[i + 2];
-    const mx = Math.max(r, g, b);
-    return mx <= 0x22 || (mx <= 0x3c && mx - Math.min(r, g, b) <= 16); // #000–#222, plus Discord's #313338 family
-  };
-  const isDividerCol = (x) => {
-    let dark = 0;
-    for (let y = 0; y < h; y++) if (darkEnough((y * w + x) * 4)) dark++;
-    return dark / h > 0.85;
-  };
-
-  const lo = Math.floor(w * 0.42), hi = Math.ceil(w * 0.58);
-  let best = null, runStart = -1;
-  for (let x = lo; x <= hi + 1; x++) {
-    const d = x <= hi && isDividerCol(x);
-    if (d && runStart < 0) runStart = x;
-    if (!d && runStart >= 0) {
-      const run = { a: runStart, b: x - 1 };
-      const center = Math.abs((run.a + run.b) / 2 - w / 2);
-      if (!best || center < best.center) best = Object.assign(run, { center });
-      runStart = -1;
-    }
-  }
-  if (!best) return null;
-  const gapW = best.b - best.a + 1;
-  if (gapW > w * 0.12 || best.a < w * 0.2 || (w - best.b) < w * 0.2) return null;
-  return { leftW: Math.round(best.a / k), rightX: Math.round((best.b + 1) / k) };
-}
-
-/* Finds the colorful game viewport inside a Discord screenshot (dark chat background) and crops to it.
-   Returns { dataUrl, cropped } and falls back to the full image when no distinct inner bounds exist. */
-function autoCropDiscordBaseImage(img) {
-  const fullResult = () => {
-    const u = imageRegionToJpegDataUrl(img, 0, 0, img.width, img.height);
-    return { dataUrl: u, dataUrls: [u], cropped: false, split: false };
-  };
-  try {
-    const scale = Math.min(1, 700 / Math.max(img.width, img.height));
-    const w = Math.max(1, Math.round(img.width * scale));
-    const h = Math.max(1, Math.round(img.height * scale));
-    const c = document.createElement("canvas");
-    c.width = w; c.height = h;
-    const ctx = c.getContext("2d", { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0, w, h);
-    const px = ctx.getImageData(0, 0, w, h).data;
-
-    // Chat background = most common quantized color along the left/right edges (Discord: #313338 / #1a1a1e / #000)
-    const votes = {};
-    const sample = (x, y) => {
-      const i = (y * w + x) * 4;
-      const k = (px[i] >> 3) + "," + (px[i + 1] >> 3) + "," + (px[i + 2] >> 3);
-      const e = votes[k] || (votes[k] = { n: 0, r: 0, g: 0, b: 0 });
-      e.n++; e.r += px[i]; e.g += px[i + 1]; e.b += px[i + 2];
-    };
-    for (let y = 0; y < h; y++) { sample(1, y); sample(w - 2, y); }
-    let best = null;
-    Object.keys(votes).forEach(k => { if (!best || votes[k].n > best.n) best = votes[k]; });
-    if (!best) return fullResult();
-    const bg = { r: best.r / best.n, g: best.g / best.n, b: best.b / best.n };
-
-    const isBg = (i) => {
-      const r = px[i], g = px[i + 1], b = px[i + 2];
-      if (Math.abs(r - bg.r) <= 26 && Math.abs(g - bg.g) <= 26 && Math.abs(b - bg.b) <= 26) return true;
-      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-      return mx <= 64 && (mx - mn) <= 20; // near-black / dark gray chat range
-    };
-
-    // Rows: fraction of non-background pixels. Text rows stay sparse; the game viewport is dense.
-    const rowDense = new Array(h);
-    for (let y = 0; y < h; y++) {
-      let fg = 0;
-      for (let x = 0; x < w; x++) if (!isBg((y * w + x) * 4)) fg++;
-      rowDense[y] = fg / w > 0.30;
-    }
-    // Longest dense vertical run (tolerating tiny gaps)
-    let bestRun = null, runStart = -1, gap = 0, lastDense = -1;
-    for (let y = 0; y <= h; y++) {
-      const d = y < h && rowDense[y];
-      if (d) { if (runStart < 0) runStart = y; lastDense = y; gap = 0; }
-      else if (runStart >= 0) {
-        gap++;
-        if (gap > 3 || y === h) {
-          if (!bestRun || (lastDense - runStart) > (bestRun.b - bestRun.a)) bestRun = { a: runStart, b: lastDense };
-          runStart = -1; gap = 0;
-        }
-      }
-    }
-    if (!bestRun || (bestRun.b - bestRun.a) < h * 0.15) return fullResult();
-    const top = bestRun.a, bottom = bestRun.b;
-
-    // Columns inside that band: trim dark avatar gutter + right margin
-    const bandH = bottom - top + 1;
-    const colDense = (x) => {
-      let fg = 0;
-      for (let y = top; y <= bottom; y++) if (!isBg((y * w + x) * 4)) fg++;
-      return fg / bandH > 0.5;
-    };
-    let left = 0, right = w - 1;
-    while (left < w && !colDense(left)) left++;
-    while (right > left && !colDense(right)) right--;
-    if (right - left < w * 0.15) return fullResult();
-
-    const area = ((right - left + 1) * (bottom - top + 1)) / (w * h);
-    if (area > 0.97 || area < 0.08) return fullResult();
-
-    const sx = Math.round(left / scale), sy = Math.round(top / scale);
-    const sw = Math.min(img.width - sx, Math.round((right - left + 1) / scale));
-    const sh = Math.min(img.height - sy, Math.round((bottom - top + 1) / scale));
-    const whole = imageRegionToJpegDataUrl(img, sx, sy, sw, sh);
-
-    // Side-by-side multi-base screenshot: look for a dark vertical divider near the horizontal center
-    if (sw / sh > 1.8) {
-      const split = findSideBySideSplit(img, sx, sy, sw, sh, isBg);
-      if (split) {
-        return {
-          dataUrl: whole,
-          dataUrls: [
-            imageRegionToJpegDataUrl(img, sx, sy, split.leftW, sh),
-            imageRegionToJpegDataUrl(img, sx + split.rightX, sy, sw - split.rightX, sh)
-          ],
-          cropped: true,
-          split: true
-        };
-      }
-    }
-    return { dataUrl: whole, dataUrls: [whole], cropped: true, split: false };
-  } catch (_) {
-    return fullResult();
-  }
-}
-
 async function attachManualImageFile(file) {
   if (!file || !file.type.startsWith("image/")) {
     showToast("Please select a valid image file.");
@@ -3576,203 +3360,6 @@ function clearManualImage(e) {
   document.getElementById("manualFileInput").value = "";
   document.getElementById("manualDropPlaceholder").style.display = "block";
   document.getElementById("manualPreviewWrap").style.display = "none";
-}
-
-/* ============================================================
-   DISCORD SCREENSHOT IMPORTER (AUTO-CROP + DRIVE OCR)
-============================================================ */
-function formatDiscordStatus(msg, isErr) {
-  const el = document.getElementById("discordOcrStatus");
-  el.textContent = msg || "";
-  el.style.color = isErr ? "var(--red)" : "var(--text-muted)";
-}
-
-function currentDiscordImages() {
-  const d = state.discord;
-  if (!d.origDataUrl) return [];
-  return (d.useFull || !d.cropped || d.croppedDataUrls.length === 0) ? [d.origDataUrl] : d.croppedDataUrls;
-}
-
-function refreshDiscordPreview() {
-  const d = state.discord;
-  const has = Boolean(d.origDataUrl);
-  document.getElementById("discordDropPlaceholder").style.display = has ? "none" : "block";
-  document.getElementById("discordPreviewWrap").style.display = has ? "block" : "none";
-  document.getElementById("discordUseFullRow").style.display = has ? "flex" : "none";
-  document.getElementById("discordUseFull").checked = d.useFull;
-  document.getElementById("discordUseFull").disabled = !d.cropped;
-  if (has) {
-    const imgs = currentDiscordImages();
-    document.getElementById("discordImagePreviewRow").innerHTML = imgs.map((u, i) =>
-      `<img src="${escHtml(u)}" alt="Base image ${i + 1}" style="max-height:180px;max-width:${imgs.length > 1 ? "48%" : "100%"};border-radius:8px;object-fit:contain;" />`
-    ).join("");
-    document.getElementById("discordCropStatus").textContent = !d.cropped
-      ? "No distinct base bounds detected — using the full screenshot."
-      : (d.useFull
-          ? "Using the full uncropped screenshot."
-          : (imgs.length > 1 ? `✂️ Split into ${imgs.length} base images (swipeable carousel card).` : "✂️ Auto-cropped to the base image."));
-  }
-}
-
-function toggleDiscordUseFull(on) {
-  state.discord.useFull = Boolean(on);
-  refreshDiscordPreview();
-}
-
-function clearDiscordImage(e) {
-  if (e) e.stopPropagation();
-  state.discord = { origDataUrl: "", croppedDataUrls: [], cropped: false, split: false, useFull: false, parsed: null, busy: false, seq: state.discord.seq + 1 };
-  document.getElementById("discordFileInput").value = "";
-  refreshDiscordPreview();
-  formatDiscordStatus("");
-}
-
-function fillDiscordReview(parsed) {
-  const p = parsed || {};
-  document.getElementById("discordReviewCard").style.display = "flex";
-  document.getElementById("discordCreator").value = p.creatorHandle || "";
-  document.getElementById("discordPostDate").value = toDatetimeLocalValue(Number(p.postTimestamp) || Date.now());
-  document.getElementById("discordTh").value = p.thLevel || "TH19";
-  document.getElementById("discordCc").value = p.ccTroops || "";
-  state.discord.linkLabels = {};
-  document.getElementById("discordLinks").value = (p.baseLinks || []).map(l => {
-    if (typeof l === "string") return l;
-    const generic = !l.label || /^Base #\d+$/i.test(l.label);
-    if (!generic) {
-      state.discord.linkLabels[l.canonicalId || extractCanonicalLayoutId(l.url)] = l.label;
-      return `${l.label}: ${l.url}`;
-    }
-    return l.url;
-  }).join("\n");
-  document.getElementById("discordTags").value = (p.tags && p.tags.length ? p.tags : ["Discord"]).join(", ");
-  document.getElementById("discordNotes").value = p.notes || "";
-  document.getElementById("discordRawText").textContent = p.rawOcrText || "";
-}
-
-async function requestDiscordParse(body, seq) {
-  state.discord.busy = true;
-  formatDiscordStatus(body.text ? "Parsing message text..." : "Reading screenshot text with Google Drive OCR...");
-  try {
-    const res = await apiPost(Object.assign({
-      action: "parseDiscordScreenshot",
-      clientNowMs: Date.now(),
-      tzOffsetMinutes: new Date().getTimezoneOffset()
-    }, body));
-    if (seq !== state.discord.seq) return;
-    state.discord.parsed = res.parsed || null;
-    fillDiscordReview(res.parsed);
-    const n = res.parsed && res.parsed.baseLinks ? res.parsed.baseLinks.length : 0;
-    formatDiscordStatus(n > 0 ? `Found ${n} Clash link${n === 1 ? "" : "s"}. Check the details below.` : "No Clash link found — add one below before saving.", n === 0);
-  } catch (err) {
-    if (seq !== state.discord.seq) return;
-    fillDiscordReview({ postTimestamp: Date.now(), tags: ["Discord"] });
-    formatDiscordStatus("Auto-read failed: " + err.message + " — you can still fill the fields manually.", true);
-  } finally {
-    if (seq === state.discord.seq) state.discord.busy = false;
-  }
-}
-
-async function attachDiscordImageFile(file) {
-  if (!file || !file.type.startsWith("image/")) {
-    showToast("Please select a valid image file.");
-    return;
-  }
-  const seq = ++state.discord.seq;
-  try {
-    const img = await loadImageFromFile(file);
-    const full = imageRegionToJpegDataUrl(img, 0, 0, img.width, img.height);
-    const crop = autoCropDiscordBaseImage(img);
-    state.discord.origDataUrl = full;
-    state.discord.croppedDataUrls = crop.dataUrls || [crop.dataUrl];
-    state.discord.cropped = crop.cropped;
-    state.discord.split = Boolean(crop.split);
-    state.discord.useFull = false;
-    refreshDiscordPreview();
-    requestDiscordParse({ imageDataUrl: full }, seq);
-  } catch (_) {
-    showToast("Failed to process image.");
-  }
-}
-
-function parseDiscordPastedText() {
-  const txt = document.getElementById("discordPasteText").value.trim();
-  if (!txt) { showToast("Paste the Discord message text first."); return; }
-  requestDiscordParse({ text: txt }, ++state.discord.seq);
-}
-
-async function handleDiscordFormSubmit(e) {
-  e.preventDefault();
-  const rawLinks = document.getElementById("discordLinks").value.trim();
-  const found = extractClashBaseLinks(rawLinks);
-  const urls = found.length > 0 ? found : rawLinks.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-  if (urls.length === 0) { showToast("Enter at least one Clash of Clans base link."); return; }
-  const images = currentDiscordImages();
-  if (images.length === 0) { showToast("Attach or paste a screenshot first."); return; }
-
-  const btn = document.getElementById("btnDiscordSaveSubmit");
-  btn.disabled = true;
-  btn.textContent = "Uploading to Drive...";
-  try {
-    // Labels typed/parsed as "Base I: <url>" are kept; only unlabeled links stay generic ("Base #n")
-    const savedLabels = state.discord.linkLabels || {};
-    const baseLinks = extractLinkObjectsFromText(rawLinks, urls).map(l => {
-      const generic = /^Base #\d+$/i.test(l.label);
-      return generic && savedLabels[l.canonicalId] ? { ...l, label: savedLabels[l.canonicalId] } : l;
-    });
-    const primary = baseLinks[0];
-    const notes = document.getElementById("discordNotes").value.trim();
-    const thLevel = document.getElementById("discordTh").value.trim().toUpperCase() || extractTownHallFromLinkOrText(primary.url, notes);
-    const rawCreator = document.getElementById("discordCreator").value.trim();
-    const creatorHandle = rawCreator ? (rawCreator.startsWith("@") ? rawCreator : `@${rawCreator}`) : "@discord";
-    const tags = document.getElementById("discordTags").value.split(",").map(s => s.trim()).filter(Boolean);
-    if (!tags.some(t => t.toLowerCase() === "discord")) tags.push("Discord");
-    const dateVal = document.getElementById("discordPostDate").value;
-    const ts = dateVal ? Date.parse(dateVal) : NaN;
-
-    const candidate = {
-      id: `base_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      thLevel,
-      baseLink: primary.url,
-      canonicalId: primary.canonicalId,
-      baseLinks,
-      imageUrl: images[0],
-      images: images,
-      creatorHandle,
-      postUrl: "",
-      postTimestamp: Number.isNaN(ts) ? Date.now() : ts,
-      likes: 0,
-      ccTroops: document.getElementById("discordCc").value.trim(),
-      tags,
-      notes: notes.slice(0, 140),
-      copies: 0,
-      createdAt: Date.now()
-    };
-
-    const res = await saveBaseToBackend(candidate);
-    document.getElementById("discordImportForm").reset();
-    document.getElementById("discordReviewCard").style.display = "none";
-    clearDiscordImage();
-    closeModal("addBaseModal");
-    renderAll();
-
-    if (res.action === "blocked" || res.action === "replaced_with_earlier" || res.action === "partial_skipped") {
-      showDuplicateBanner(res);
-      showToast(
-        res.action === "blocked"
-          ? "Duplicate base link blocked."
-          : res.action === "partial_skipped"
-            ? `Saved new base(s) and skipped ${res.skipped.length} duplicate.`
-            : "Earlier post replaced newer duplicate."
-      );
-    } else {
-      showToast(`Saved ${thLevel} base to Google Sheets & Drive!`);
-    }
-  } catch (err) {
-    showToast("Save failed: " + err.message);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Save to Vault";
-  }
 }
 
 /* ============================================================
@@ -3878,6 +3465,62 @@ function addYoutubeSlot() {
 
 // Keep one auto slot per non-empty link line (min 1); images in surviving slots are preserved.
 // "+ Add Image Slot" extras are never auto-removed.
+/* ---------- Duplicate detection (vault-wide + within one video) ---------- */
+function buildVaultCanonIndex() {
+  const idx = new Map();
+  (state.bases || []).forEach(b => {
+    const links = Array.isArray(b.baseLinks) && b.baseLinks.length ? b.baseLinks : [{ url: b.baseLink, canonicalId: b.canonicalId }];
+    links.forEach(l => {
+      const c = String((l && (l.canonicalId || extractCanonicalLayoutId(l.url))) || "").trim();
+      if (c && !idx.has(c)) idx.set(c, b);
+    });
+    const c0 = String(b.canonicalId || "").trim();
+    if (c0 && !idx.has(c0)) idx.set(c0, b);
+  });
+  return idx;
+}
+
+// Returns { unique, repeats (same link twice in this post), vaultDupes: [{link, base}] (already saved by an earlier/equal post -> skip),
+//           earlier: [{link, base}] (this post is EARLIER than the saved one -> backend replaces the newer post) }
+function classifyLinkDuplicates(linkObjs, incomingTs) {
+  const vault = buildVaultCanonIndex();
+  const seen = new Set();
+  const out = { unique: [], repeats: [], vaultDupes: [], earlier: [] };
+  (linkObjs || []).forEach(l => {
+    const c = String(l.canonicalId || extractCanonicalLayoutId(l.url) || "").trim() || l.url;
+    if (seen.has(c)) { out.repeats.push(l); return; }
+    seen.add(c);
+    if (vault.has(c)) {
+      const base = vault.get(c);
+      const exTs = Number(base.postTimestamp) || 0;
+      const isEarlier = Number(incomingTs) > 0 && (exTs === 0 || Number(incomingTs) < exTs);
+      if (isEarlier) { out.earlier.push({ link: l, base: base }); out.unique.push(l); }
+      else out.vaultDupes.push({ link: l, base: base });
+    } else out.unique.push(l);
+  });
+  return out;
+}
+
+function updateYoutubeDupHint() {
+  const el = document.getElementById("ytDupHint");
+  if (!el) return;
+  const text = document.getElementById("ytLinks").value;
+  const urls = (text.match(/https?:\/\/(?:www\.)?link\.clashofclans\.com\/[^\s<>"')\]\}]+/gi) || []).map(u => u.replace(/[.,;!?]+$/, ""));
+  if (!urls.length) { el.style.display = "none"; el.textContent = ""; return; }
+  const objs = extractLinkObjectsFromText(text, urls);
+  const hintDate = document.getElementById("ytPostDate") ? document.getElementById("ytPostDate").value : "";
+  const hintTs = hintDate ? Date.parse(hintDate) : NaN;
+  const d = classifyLinkDuplicates(objs, Number.isNaN(hintTs) ? 0 : hintTs);
+  const parts = [];
+  if (d.vaultDupes.length) {
+    parts.push(`${d.vaultDupes.length} of ${objs.length} link${objs.length === 1 ? "" : "s"} already in the vault (${d.vaultDupes.map(x => `${x.link.label.replace(/[\s:\-–—•|>]+$/, "") || x.link.label}${x.base.creatorHandle ? " · " + x.base.creatorHandle : ""}`).join(", ")}). ${d.unique.length ? "They will be skipped on save." : "Nothing new to save."}`);
+  }
+  if (d.earlier.length) parts.push(`${d.earlier.length} link${d.earlier.length === 1 ? "" : "s"} already saved from a LATER post (${d.earlier.map(x => x.base.creatorHandle || "?").join(", ")}) — this earlier video will replace ${d.earlier.length === 1 ? "it" : "them"}.`);
+  if (d.repeats.length) parts.push(`${d.repeats.length} repeated link${d.repeats.length === 1 ? "" : "s"} in this video will be merged.`);
+  el.textContent = parts.length ? "⚠ " + parts.join(" ") : "";
+  el.style.display = parts.length ? "block" : "none";
+}
+
 function syncYoutubeSlotsToLinks() {
   const y = state.youtube;
   if (!y.parsed) return;
@@ -3900,6 +3543,7 @@ function syncYoutubeSlotsToLinks() {
   const idx = y.slots.indexOf(activeSlot);
   y.activeSlotIndex = idx > -1 ? idx : 0;
   renderYoutubeSlots();
+  updateYoutubeDupHint();
 }
 
 function youtubeSlotImages() {
@@ -3910,7 +3554,16 @@ function fillYoutubeReview(parsed) {
   const p = parsed || {};
   const y = state.youtube;
   y.parsed = p;
-  const links = Array.isArray(p.baseLinks) ? p.baseLinks : [];
+  const rawLinkList = Array.isArray(p.baseLinks) ? p.baseLinks : [];
+  const seenCanonYt = new Set();
+  const links = rawLinkList.filter(l => {
+    const u = typeof l === "string" ? l : String((l && l.url) || "");
+    const c = extractCanonicalLayoutId(u) || u;
+    if (!u || seenCanonYt.has(c)) return false;
+    seenCanonYt.add(c);
+    return true;
+  });
+  p.baseLinks = links;
   y.slots = links.map((l, i) => ({ label: (l && l.label) || `Base #${i + 1}`, imageDataUrl: "" }));
   if (y.slots.length === 0) y.slots.push({ label: "Base #1", imageDataUrl: "" });
   y.activeSlotIndex = 0;
@@ -3931,6 +3584,7 @@ function fillYoutubeReview(parsed) {
   document.getElementById("ytTags").value = tags.join(", ");
   document.getElementById("ytNotes").value = p.notes || "";
   renderYoutubeSlots();
+  updateYoutubeDupHint();
 }
 
 async function fetchYoutubeVideo() {
@@ -3989,15 +3643,47 @@ async function saveYoutubeBase() {
   const urls = found.length > 0 ? found : rawLinks.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   if (urls.length === 0) { showToast("Enter at least one Clash of Clans base link."); return; }
 
-  const images = youtubeSlotImages();
-  if (images.length === 0) { showToast("Attach at least one base screenshot (or use the cover thumbnail)."); return; }
-
   const btn = document.getElementById("btnYtSaveSubmit");
   btn.disabled = true;
   btn.textContent = "Saving...";
   try {
     // "Anti 2 Star: <url>" lines come back as "Anti 2 Star:" — trim the dangling separator
-    const baseLinks = extractLinkObjectsFromText(rawLinks, urls).map(l => ({ ...l, label: l.label.replace(/[\s:\-–—•|>]+$/, "") || l.label }));
+    const allLinks = extractLinkObjectsFromText(rawLinks, urls).map(l => ({ ...l, label: l.label.replace(/[\s:\-–—•|>]+$/, "") || l.label }));
+
+    // Duplicate check across the WHOLE video: every link is compared with every link already in the vault
+    const dateValEarly = document.getElementById("ytPostDate").value;
+    const tsEarly = dateValEarly ? Date.parse(dateValEarly) : NaN;
+    const dup = classifyLinkDuplicates(allLinks, Number.isNaN(tsEarly) ? 0 : tsEarly);
+    const dupCanon = new Set(dup.vaultDupes.map(d => d.link.canonicalId));
+    const lineList = rawLinks.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const dropSlots = new Set();
+    allLinks.forEach(l => {
+      if (!dupCanon.has(l.canonicalId)) return;
+      const li = lineList.findIndex(line => line.includes(l.url));
+      if (li > -1 && y.slots[li] && !y.slots[li].extra) dropSlots.add(li);
+    });
+
+    if (dup.unique.length === 0) {
+      // Every link in this video is already saved: block, same banner as other duplicate blocks
+      const first = dup.vaultDupes[0];
+      resetYoutubeForm();
+      closeModal("addBaseModal");
+      showDuplicateBanner({
+        action: "blocked",
+        canonicalId: first.link.canonicalId,
+        originalBase: first.base,
+        duplicateBase: {
+          creatorHandle: document.getElementById("ytCreator") ? (document.getElementById("ytCreator").value.trim() || "@youtube") : "@youtube",
+          postTimestamp: Date.now()
+        }
+      });
+      showToast(dup.vaultDupes.length > 1 ? `All ${dup.vaultDupes.length} base links are already in the vault.` : "Duplicate base link blocked.");
+      return;
+    }
+
+    const baseLinks = dup.unique.map((l, i) => ({ ...l, id: `link_${i + 1}` }));
+    const images = y.slots.filter((sl, i) => !dropSlots.has(i)).map(sl => sl.imageDataUrl).filter(u => u && u !== "pending");
+    if (images.length === 0) { showToast("Attach a screenshot for the new base(s) (or use the cover thumbnail)."); return; }
     const primary = baseLinks[0];
     const notes = document.getElementById("ytNotes").value.trim();
     const thLevel = document.getElementById("ytTh").value.trim().toUpperCase() || extractTownHallFromLinkOrText(primary.url, notes);
@@ -4035,6 +3721,10 @@ async function saveYoutubeBase() {
     if (res.action === "blocked" || res.action === "replaced_with_earlier") {
       showDuplicateBanner(res);
       showToast(res.action === "blocked" ? "Duplicate base link blocked." : "Earlier post replaced newer duplicate.");
+    } else if (dup.vaultDupes.length > 0 && (res.action === "inserted" || res.action === "partial_skipped")) {
+      const mine = dup.vaultDupes.map(d => ({ label: d.link.label, existingCreator: d.base.creatorHandle || "" }));
+      showDuplicateBanner({ action: "partial_skipped", base: res.base, skipped: (res.skipped || []).concat(mine) });
+      showToast(`Saved ${baseLinks.length} new base${baseLinks.length === 1 ? "" : "s"} · skipped ${dup.vaultDupes.length} duplicate${dup.vaultDupes.length === 1 ? "" : "s"}.`);
     } else {
       showToast(`Saved ${thLevel} base from YouTube!`);
     }
@@ -4886,7 +4576,6 @@ function bindStaticEvents() {
 
   document.getElementById("xImportForm").addEventListener("submit", handleXImportSubmit);
   document.getElementById("manualBaseForm").addEventListener("submit", handleManualFormSubmit);
-  document.getElementById("discordImportForm").addEventListener("submit", handleDiscordFormSubmit);
   document.getElementById("youtubeImportForm").addEventListener("submit", handleYoutubeFormSubmit);
   // Enter inside the review fields must not re-run "Fetch Video" (the form's default submit button)
   document.getElementById("ytReviewCard").addEventListener("keydown", e => {
@@ -4958,7 +4647,6 @@ function bindStaticEvents() {
       if (item.type && item.type.startsWith("image/")) {
         e.preventDefault();
         const f = item.getAsFile();
-        if (state.addMode === "discord") { if (f) attachDiscordImageFile(f); return; }
         if (state.addMode === "youtube") {
           if (f) pasteYoutubeImageFile(f);
           return;
