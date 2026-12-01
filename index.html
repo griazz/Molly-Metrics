@@ -5,7 +5,7 @@
   <base target="_top" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" id="metaThemeColor" />
-  <title>Molly Metrics V13 — Clan Command, Ranked Meta & Player Lookup</title>
+  <title>Molly Metrics V13 — Clan Command & Ranked Meta</title>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1192,8 +1192,6 @@
     .bar-track { height: 8px; border-radius: 99px; background: var(--bg-subtle); overflow: hidden; position: relative; }
     .bar-fill { height: 100%; border-radius: 99px; background: var(--accent); }
     .bar-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--amber); }
-    .up-lookup-form { display: flex; gap: 8px; margin-bottom: 12px; }
-    .up-lookup-form .search-input { flex: 1; }
     .up-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
     .up-diff { font-size: 12px; color: var(--text-sec); line-height: 1.5; }
     .pal-overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(2,6,23,.6); display: none; align-items: flex-start; justify-content: center; padding: 12vh 14px 0; }
@@ -1239,6 +1237,17 @@
     .va-chip:hover { border-color: var(--green); }
     .va-chip-eq { display: inline-flex; gap: 3px; padding-left: 5px; border-left: 1px solid var(--border); }
     .va-chip-pct { font: 700 10px 'JetBrains Mono', monospace; color: var(--text-muted); }
+
+    /* Icon rows used across Roster drawer + Ranked > Most used */
+    .va-row-icons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+    .va-unit { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+    .va-lvl { font: 600 9px 'JetBrains Mono', monospace; color: var(--text-muted); }
+    .va-hero-unit { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-input); }
+    .va-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 10px 6px; }
+    .va-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+    .va-tile-pct { font: 800 12px 'JetBrains Mono', monospace; color: var(--text); }
+    .va-tile-name { font-size: 9.5px; color: var(--text-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .va-name-row { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
   </style>
 </head>
 <body>
@@ -1353,29 +1362,13 @@
     <div id="upRankedBody"></div>
   </section>
 
-  <!-- ============================================================
-       TAB: LOOKUP (any player tag)
-  ============================================================ -->
-  <section id="tab-lookup" class="tab-pane">
-    <section class="panel">
-      <div class="panel-title">🔎 Look up any player</div>
-      <div class="up-sub">Any tag, in or out of the clan. Ranked attacks, defenses and army read straight from their battle log.</div>
-      <div class="up-lookup-form">
-        <input type="search" id="upTagInput" class="search-input" placeholder="#PLAYERTAG" autocapitalize="characters" autocomplete="off" onkeydown="if(event.key==='Enter')upDoLookup()" />
-        <button class="btn-sync-primary" style="padding:0 18px;" onclick="upDoLookup()">Look up</button>
-      </div>
-      <div class="chip-row" id="upRecentChips"></div>
-    </section>
-    <div id="upLookupBody"></div>
-  </section>
-
   <footer class="app-footer">
     Stats &amp; assets powered by Supercell API &amp; <a href="https://clashk.ing" target="_blank" rel="noopener noreferrer">ClashKing (clashk.ing)</a>
   </footer>
 </div>
 
 <!-- ============================================================
-     BOTTOM NAVIGATION (2 COLUMNS)
+     BOTTOM NAVIGATION
 ============================================================ -->
 <nav class="bottom-nav">
   <div class="bottom-nav-inner">
@@ -1384,9 +1377,6 @@
     </button>
     <button class="nav-item" data-tab="ranked" onclick="switchTab('ranked', this)">
       <span class="nav-ico">🏆</span>Ranked
-    </button>
-    <button class="nav-item" data-tab="lookup" onclick="switchTab('lookup', this)">
-      <span class="nav-ico">🔎</span>Lookup
     </button>
     <a class="nav-item" href="bases.html">
       <span class="nav-ico">🏰</span>Bases
@@ -1443,7 +1433,7 @@
 <!-- COMMAND PALETTE -->
 <div id="upPal" class="pal-overlay" onclick="if(event.target===this)upPalClose()">
   <div class="pal-box">
-    <input id="upPalInput" class="pal-input" placeholder="Search players, tabs, or paste a #tag…" oninput="upPalSel=0;upPalRender()" autocomplete="off" />
+    <input id="upPalInput" class="pal-input" placeholder="Search players or tabs…" oninput="upPalSel=0;upPalRender()" autocomplete="off" />
     <div id="upPalList" class="pal-list"></div>
     <div class="pal-foot">↑↓ to move · Enter to open · Esc to close</div>
   </div>
@@ -2469,7 +2459,7 @@ function renderMetaUpgradesSection(p) {
       <div class="upgrade-row">
         <div class="upgrade-left">
           <div class="upgrade-title-row">
-            <span class="upgrade-name">${escHtml(u.name)}</span>
+            <span class="upgrade-name va-name-row">${renderUnitIcon(u.name, u.category || "equipment", 30)}<span>${escHtml(u.name)}</span></span>
             <span class="mini-badge ${badge.cls}">${escHtml(badge.label)}</span>
             ${u.inPlayerRankedLoadout ? `<span class="mini-badge amb">★ Your Gear</span>` : ""}
           </div>
@@ -2637,7 +2627,7 @@ function renderRankedMetaSection(p, normalizedLogs) {
     `;
   }
 
-  const renderPillRows = (items, barColor) => {
+  const renderPillRows = (items, barColor, mode) => {
     if (!items || !items.length) {
       return `<div style="font-size:12px;color:var(--text-muted);padding:4px 0;">No unit composition recorded for these Ranked hits.</div>`;
     }
@@ -2646,11 +2636,14 @@ function renderRankedMetaSection(p, normalizedLogs) {
       const threeStar = Number(u.threeStarRate) || 0;
       const winClass = threeStar >= 65 ? "in" : threeStar >= 40 ? "amb" : "out";
       const typeTag = u.type === "siege" ? `<span class="mini-badge purp">SIEGE</span>` : "";
+      const uc = vaCat(u);
+      const iconCat = uc === "siege" ? "siege" : (mode === "spellsiege" ? "spell" : "troop");
 
       return `
         <div class="pill-bar-row">
           <div class="pill-bar-head">
-            <div class="pill-bar-name">
+            <div class="pill-bar-name" style="display:flex;align-items:center;gap:7px;">
+              ${renderUnitIcon(u.name, iconCat, 26)}
               <span>${escHtml(u.name)}</span>
               ${typeTag}
               <span class="mono" style="font-size:10px;color:var(--text-muted);">(${Number(u.totalCount || 0).toLocaleString()}×)</span>
@@ -2672,10 +2665,10 @@ function renderRankedMetaSection(p, normalizedLogs) {
     <div class="sec-label">Top Ranked Troops &amp; Spells (${ra.totalRankedAttacks} Ranked ${ra.totalRankedAttacks === 1 ? "Attack" : "Attacks"})</div>
     <div class="cat-box">
       <div class="ranked-group-title">Top Troops</div>
-      ${renderPillRows(ra.topTroops, "var(--accent)")}
+      ${renderPillRows(ra.topTroops, "var(--accent)", "troop")}
 
       <div class="ranked-group-title" style="margin-top:14px;">Top Spells &amp; Sieges</div>
-      ${renderPillRows(ra.topSpellsSieges, "var(--purple)")}
+      ${renderPillRows(ra.topSpellsSieges, "var(--purple)", "spellsiege")}
 
       <div class="ranked-stat-grid">
         <div class="stat-pill">
@@ -2708,13 +2701,14 @@ function renderLastArmySection(p, normalizedLogs) {
     if (groups[cat]) groups[cat].push(u);
   });
 
-  const pill = (u, cls) => `<span class="mini-badge ${cls || ""}">${u.count > 1 ? `${u.count}× ` : ""}${escHtml(String(u.name).replace(/\s*Spell$/i, ""))}</span>`;
+  const pill = (u, cat) => renderUnitIcon(u.name, cat, 34, u.count > 1 ? u.count : "");
   const heroPill = (u) => {
     const eq = Array.isArray(u.equipment) ? u.equipment : [];
-    return `<span class="mini-badge purp">${escHtml(u.name)}${eq.length ? ` · ${eq.map(escHtml).join(", ")}` : ""}</span>`;
+    const petName = u.pet ? (typeof u.pet === "string" ? u.pet : String(u.pet.name || "")) : "";
+    return `<span class="va-hero-unit">${renderUnitIcon(u.name, "hero", 34)}${eq.map(e => renderUnitIcon(e, "equipment", 24)).join("")}${petName ? renderUnitIcon(petName, "pet", 24) : ""}</span>`;
   };
   const row = (label, items, render) => items.length
-    ? `<div style="margin-top:8px;"><div class="hero-sublabel">${label}</div><div class="army-pills">${items.map(render).join("")}</div></div>`
+    ? `<div style="margin-top:8px;"><div class="hero-sublabel">${label}</div><div class="va-row-icons">${items.map(render).join("")}</div></div>`
     : "";
 
   const stars = Math.min(3, Math.max(0, Number(latest.stars) || 0));
@@ -2732,10 +2726,10 @@ function renderLastArmySection(p, normalizedLogs) {
         <span class="mono" style="font-size:11px;color:var(--text-muted);">${latest.timestamp ? escHtml(formatRelTime(latest.timestamp)) : ""}</span>
       </div>
       ${row("Heroes", groups.hero, heroPill)}
-      ${row("Pets", groups.pet, u => pill(u, "in"))}
-      ${row("Troops", groups.troop, u => pill(u, "ds"))}
-      ${row("Siege", groups.siege, u => pill(u, "amb"))}
-      ${row("Spells", groups.spell, u => pill(u, "purp"))}
+      ${row("Pets", groups.pet, u => pill(u, "pet"))}
+      ${row("Troops", groups.troop, u => pill(u, "troop"))}
+      ${row("Siege", groups.siege, u => pill(u, "siege"))}
+      ${row("Spells", groups.spell, u => pill(u, "spell"))}
       ${copyUrl ? `<div style="margin-top:10px;"><a class="copy-army-btn" href="${escHtml(copyUrl)}" target="_blank" rel="noopener noreferrer">⚔️ Copy Army</a></div>` : ""}
     </div>
   `;
@@ -2767,10 +2761,15 @@ function renderBattleLogSection(p, normalizedLogs) {
       ? `
         <details class="army-details">
           <summary>▸ Army Used (${army.length} unit types)</summary>
-          <div class="army-pills">
-            ${army.map(u => `
-              <span class="mini-badge">${u.count > 1 ? `${u.count}× ` : ""}${escHtml(u.name)}${u.level ? ` L${u.level}` : ""}</span>
-            `).join("")}
+          <div class="va-row-icons">
+            ${army.map(u => {
+              const cat = vaCat(u);
+              if (cat === "hero") {
+                const eq = Array.isArray(u.equipment) ? u.equipment : [];
+                return `<span class="va-hero-unit">${renderUnitIcon(u.name, "hero", 30)}${eq.map(e => renderUnitIcon(e, "equipment", 22)).join("")}</span>`;
+              }
+              return `<span class="va-unit">${renderUnitIcon(u.name, cat, 30, u.count > 1 ? u.count : "")}${u.level ? `<span class="va-lvl">L${u.level}</span>` : ""}</span>`;
+            }).join("")}
           </div>
         </details>
       `
@@ -3772,8 +3771,9 @@ function renderRankedHeroLoadoutSection(p) {
     const e = lo[h];
     return `
       <div class="cat-box loadout-card">
-        <div class="loadout-hero">${escHtml(h)}</div>
-        <div class="loadout-combo">${escHtml(e.combo)}</div>
+        <div class="loadout-hero va-name-row">${renderUnitIcon(h, "hero", 30)}<span>${escHtml(h)}</span></div>
+        <div class="va-row-icons" style="margin:2px 0;">${String(e.combo).split(/\s*\+\s*/).filter(Boolean).map(x => renderUnitIcon(x, "equipment", 28)).join("")}</div>
+        <div class="loadout-combo" style="font-size:11px;color:var(--text-muted);">${escHtml(e.combo)}</div>
         <div class="badge-row">
           <span class="mini-badge ds">${Math.round(Number(e.usageRate) || 0)}% pick</span>
           <span class="mini-badge in">${Math.round(Number(e.threeStarRate) || 0)}% 3★</span>
@@ -3832,7 +3832,7 @@ function renderCategoryDetail(p, label) {
       const left = Number(it.m) - Number(it.l);
       return `
         <div class="rem-row">
-          <span class="rem-name">${escHtml(it.n)}</span>
+          <span class="rem-name va-name-row">${renderUnitIcon(it.n, spec.cat, 26)}<span style="overflow:hidden;text-overflow:ellipsis;">${escHtml(it.n)}</span></span>
           <span class="rem-right">
             ${left === 1 ? `<span class="mini-badge in">1 LVL LEFT</span>` : ""}
             <span class="mono" style="color:var(--text-muted);">Lvl ${Number(it.l)} → ${Number(it.m)}</span>
@@ -4223,10 +4223,10 @@ function showToast(msg) {
 }
 
 /* ============================================================
-   UPGRADE PACK — Ranked tab, Lookup tab, Command palette
-   (inspired by goofygoblins.gg: meta weather, tier lists, ladder, look-up, Ctrl+K)
+   UPGRADE PACK — Ranked tab, Command palette
+   (inspired by goofygoblins.gg: meta weather, tier lists, ladder, Ctrl+K)
 ============================================================ */
-const UP = { ranked: "weather", weather: null, ladder: null, ladderScope: 100, lookup: null, busy: {} };
+const UP = { ranked: "weather", weather: null, ladder: null, ladderScope: 100, busy: {} };
 
 async function upApi(action, params) {
   const qs = new URLSearchParams(Object.assign({ action: action, _t: Date.now() }, params || {})).toString();
@@ -4245,7 +4245,6 @@ function upTop100() { return (state.globalMeta && state.globalMeta.cohorts && st
 function upOnTab(tab) {
   try { history.replaceState(null, "", tab === "roster" ? location.pathname + location.search : "#" + tab); } catch (e) {}
   if (tab === "ranked") upRenderRanked();
-  if (tab === "lookup") upRenderRecents();
 }
 function upGoTab(tab) {
   const btn = document.querySelector(`.nav-item[data-tab="${tab}"]`);
@@ -4319,7 +4318,7 @@ async function upRenderLadder(body) {
     const mine = new Set(state.myAccounts || []);
     el.innerHTML = `<div class="up-fresh" style="margin-bottom:8px;">${upAgo(UP.ladder.fetchedAt)}</div>` + UP.ladder.rows.slice(0, 50).map(r => {
       const mv = r.prev && r.rank ? r.prev - r.rank : 0, cls = mv > 0 ? "up-up" : mv < 0 ? "up-down" : "up-flat";
-      return `<div class="up-row cat-click" onclick="upLookupTag('${escHtml(r.tag)}')">
+      return `<div class="up-row">
         <div class="up-num" style="width:34px;text-align:left;">${r.rank}</div>
         <div class="up-grow"><div class="up-name">${escHtml(r.name)} ${mine.has(r.tag) ? "⭐" : ""}</div><div class="up-meta">${escHtml(r.clan || "No clan")}</div></div>
         <div class="up-num ${cls}" style="width:46px;">${mv > 0 ? "▲" + mv : mv < 0 ? "▼" + (-mv) : "–"}</div>
@@ -4334,13 +4333,16 @@ async function upRenderLadder(body) {
 function upRenderUsage(body) {
   const c = upTop100();
   if (!c) { body.innerHTML = `<section class="panel"><div class="up-meta">No Top 100 meta cached yet.</div></section>`; return; }
-  const sect = (title, list) => {
-    const arr = (Array.isArray(list) ? list : []).slice(0, 8).map(x => {
+  const sect = (title, list, cat) => {
+    const arr = (Array.isArray(list) ? list : []).slice(0, 12).map(x => {
       const nm = typeof x === "string" ? x : (x && (x.name || x.label)) || "";
       const v = x && (x.usageRate ?? x.rate ?? x.pct ?? x.usage);
-      return nm ? `<span class="mini-badge ds">${escHtml(nm)}${v !== undefined && !isNaN(Number(v)) ? ` ${Number(v).toFixed(0)}%` : ""}</span>` : "";
+      if (!nm) return "";
+      const pct = v !== undefined && !isNaN(Number(v)) ? `${Number(v).toFixed(0)}%` : "";
+      const shown = String(nm).replace(/\s*Spell$/i, "");
+      return `<div class="va-tile" title="${escHtml(nm)}${pct ? " · " + pct : ""}">${renderUnitIcon(nm, cat, 44)}${pct ? `<span class="va-tile-pct">${pct}</span>` : ""}<span class="va-tile-name">${escHtml(shown)}</span></div>`;
     }).join("");
-    return arr ? `<div class="cat-box" style="margin-bottom:10px;"><div class="up-name" style="margin-bottom:6px;">${title}</div><div class="badge-row">${arr}</div></div>` : "";
+    return arr ? `<div class="cat-box" style="margin-bottom:10px;"><div class="up-name" style="margin-bottom:8px;">${title}</div><div class="va-tiles">${arr}</div></div>` : "";
   };
   const eqRaw = c.topEquipment && typeof c.topEquipment === "object"
     ? (Array.isArray(c.topEquipment) ? c.topEquipment : Object.values(c.topEquipment).flat()) : [];
@@ -4351,97 +4353,7 @@ function upRenderUsage(body) {
   });
   const eqList = Object.values(eqBest).sort((a, b) => (Number(b.usageRate) || 0) - (Number(a.usageRate) || 0));
   body.innerHTML = `<section class="panel"><div class="panel-title">What the Top 100 use</div><div class="up-sub">${Number(c.rankedAttacksAnalyzed || 0).toLocaleString()} Ranked attacks analyzed · avg ${Number(c.avgThreeStarRate || 0).toFixed(1)}% 3★</div>
-    ${sect("Troops", c.topTroops)}${sect("Spells", c.topSpells)}${sect("Siege machines", c.topSieges)}${sect("Hero equipment", eqList)}${sect("Pets", c.topPets)}</section>`;
-}
-
-/* ---------- LOOKUP TAB ---------- */
-function upRecents() { try { return JSON.parse(localStorage.getItem("molly_recent_lookups") || "[]"); } catch (e) { return []; } }
-function upSaveRecent(tag, name) {
-  const list = upRecents().filter(r => r.tag !== tag); list.unshift({ tag, name });
-  try { localStorage.setItem("molly_recent_lookups", JSON.stringify(list.slice(0, 6))); } catch (e) {}
-}
-function upRenderRecents() {
-  const el = document.getElementById("upRecentChips"); if (!el) return;
-  const mine = (state.myAccounts || []).map(t => { const p = state.players.find(x => x.tag === t); return { tag: t, name: p ? p.name : t }; });
-  const all = mine.concat(upRecents().filter(r => !mine.some(m => m.tag === r.tag)));
-  el.innerHTML = all.map(r => `<button class="chip" onclick="upLookupTag('${escHtml(r.tag)}')">${escHtml(r.name)}</button>`).join("");
-}
-function upLookupTag(tag) { upGoTab("lookup"); document.getElementById("upTagInput").value = tag; upDoLookup(); }
-
-async function upDoLookup() {
-  const tag = normalizeTag(document.getElementById("upTagInput").value.replace(/\s+/g, ""));
-  const body = document.getElementById("upLookupBody");
-  if (tag.length < 4) { showToast("Enter a player tag"); return; }
-  body.innerHTML = `<section class="panel" style="text-align:center;color:var(--text-muted);">Reading ${escHtml(tag)}…</section>`;
-  try {
-    const d = await upApi("lookupPlayer", { tag });
-    if (d.status === "error") { body.innerHTML = `<section class="panel"><div class="up-meta">${escHtml(d.error)}</div></section>`; return; }
-    upSaveRecent(d.player.tag, d.player.name); upRenderRecents();
-    body.innerHTML = upLookupHtml(d);
-  } catch (e) {
-    body.innerHTML = `<section class="panel"><div class="up-meta">Lookup failed. Make sure Upgrade.gs is deployed and doGet is wired up. (${escHtml(e.message)})</div></section>`;
-  }
-}
-
-function upLeagueBaseline(league) {
-  const lb = state.leagueBenchmarks || {};
-  const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const want = norm(league);
-  for (const k in lb) if (norm(k) === want) return Number(lb[k].threeStarRate) || null;
-  return null;
-}
-function upBar(val, mark, label) {
-  const v = Math.max(0, Math.min(100, val));
-  return `<div class="bar-track"><div class="bar-fill" style="width:${v}%"></div>${mark != null ? `<div class="bar-mark" style="left:${Math.max(0, Math.min(100, mark))}%"></div>` : ""}</div>`;
-}
-function upLookupHtml(d) {
-  const p = d.player, a = d.attacks, df = d.defenses, top = upTop100();
-  const pros = top ? Number(top.avgThreeStarRate) || null : null;
-  const lg = upLeagueBaseline(p.league);
-  const verdict = !a.n ? "No Ranked attacks in the recent battle log." :
-    pros && a.tripleRate >= pros ? "At pro level. Top 100 average is " + pros.toFixed(1) + "%." :
-    lg && a.tripleRate >= lg ? "Above the " + escHtml(p.league) + " average of " + lg.toFixed(1) + "%." :
-    lg ? "Below the " + escHtml(p.league) + " average of " + lg.toFixed(1) + "%." : "Compare against the Top 100 below.";
-  const armies = d.armies.map(r => {
-    return `<div class="up-row"><div class="up-grow"><div class="up-name">${escHtml(r.name)}</div><div class="up-meta">${r.attacks} attacks · ${r.triples} triples · ${r.avgDestruction}% avg</div></div>
-      <div class="up-num">${r.tripleRate}%</div>${r.armyCode ? `<a class="copy-army-btn" target="_blank" rel="noopener noreferrer" href="https://link.clashofclans.com/en?action=CopyArmy&army=${encodeURIComponent(r.armyCode)}">Copy</a>` : ""}</div>`;
-  }).join("") || `<div class="up-meta">No army data in the log.</div>`;
-  return `
-  <section class="panel">
-    <div class="panel-title">${escHtml(p.name)} <span class="mini-badge ds">TH${p.th}</span></div>
-    <div class="up-sub">${escHtml(p.tag)} · ${escHtml(p.league || "Unranked")} · ${p.trophies.toLocaleString()} trophies${p.clan ? " · " + escHtml(p.clan) : ""}<br>${upAgo(d.fetchedAt)}</div>
-    <div class="up-grid3">
-      <div class="kpi-card"><div class="kpi-label">3★ rate</div><div class="kpi-val">${a.tripleRate}%</div><div class="kpi-sub">${a.triples}/${a.n} attacks</div></div>
-      <div class="kpi-card"><div class="kpi-label">Avg dest.</div><div class="kpi-val">${a.avgDestruction}%</div><div class="kpi-sub">${a.avgStars}★ avg</div></div>
-      <div class="kpi-card"><div class="kpi-label">Base held</div><div class="kpi-val">${df.n ? (100 - df.tripleTakenRate).toFixed(0) : "–"}%</div><div class="kpi-sub">${df.n} defenses</div></div>
-    </div>
-    <div class="up-name" style="margin-bottom:6px;">Triple rate vs the field</div>
-    <div class="up-diff" style="margin-bottom:8px;">${verdict}</div>
-    ${upBar(a.tripleRate, pros)}
-    <div class="up-meta" style="margin-top:6px;">${pros ? `▮ Top 100 average ${pros.toFixed(1)}%` : ""} ${lg ? ` · ${escHtml(p.league)} average ${lg.toFixed(1)}%` : ""}</div>
-  </section>
-  <section class="panel"><div class="panel-title">Armies used</div><div class="up-sub">Grouped by their three biggest troops.</div>${armies}</section>
-  ${upBuildCheck(d)}`;
-}
-
-function upBuildCheck(d) {
-  const top = upTop100(); const my = d.armies[0];
-  if (!top || !Array.isArray(top.topArchetypes) || !my) return "";
-  const isTroop = u => !/spell|hero|pet|equip|siege/i.test(String((u && (u.category || u.type)) || ""));
-  const mine = new Set(upUnitNames((my.units || []).filter(isTroop)));
-  let best = null, bs = -1;
-  top.topArchetypes.forEach(a => {
-    const t = new Set(upUnitNames((Array.isArray(a.sampleArmy) ? a.sampleArmy : []).filter(isTroop))); if (!t.size) return;
-    let inter = 0; mine.forEach(x => { if (t.has(x)) inter++; });
-    const sc = inter / (mine.size + t.size - inter || 1); if (sc > bs) { bs = sc; best = { a, t }; }
-  });
-  if (!best || bs <= 0) return "";
-  const extra = [...mine].filter(x => !best.t.has(x)), missing = [...best.t].filter(x => !mine.has(x));
-  const url = buildArchetypeCopyUrl(best.a);
-  return `<section class="panel"><div class="panel-title">How the pros run it</div>
-    <div class="up-sub">Closest Top 100 build to ${escHtml(d.player.name)}'s most used army: <b>${escHtml(best.a.name)}</b> (${Number(best.a.usageRate).toFixed(1)}% pick, ${Number(best.a.threeStarRate).toFixed(1)}% 3★).</div>
-    <div class="up-diff">${extra.length ? `<b>Player adds:</b> ${extra.map(escHtml).join(", ")}<br>` : ""}${missing.length ? `<b>Pros also bring:</b> ${missing.map(escHtml).join(", ")}` : (extra.length ? "" : "Troop line-up matches the pro build.")}</div>
-    ${url ? `<a class="copy-army-btn" style="display:inline-block;margin-top:10px;" href="${escHtml(url)}" target="_blank" rel="noopener noreferrer">⚔️ Copy the pro build</a>` : ""}</section>`;
+    ${sect("Troops", c.topTroops, "troop")}${sect("Spells", c.topSpells, "spell")}${sect("Siege machines", c.topSieges, "siege")}${sect("Hero equipment", eqList, "equipment")}${sect("Pets", c.topPets, "pet")}</section>`;
 }
 
 /* ---------- COMMAND PALETTE (Ctrl/Cmd+K) ---------- */
@@ -4458,15 +4370,13 @@ function upPalBuild(q) {
     { t: "Ranked: meta weather", s: "Go to", run: () => { UP.ranked = "weather"; upGoTab("ranked"); } },
     { t: "Ranked: tier list", s: "Go to", run: () => { UP.ranked = "tiers"; upGoTab("ranked"); } },
     { t: "Ranked: ladder", s: "Go to", run: () => { UP.ranked = "ladder"; upGoTab("ranked"); } },
-    { t: "Look up a player", s: "Go to", run: () => { upGoTab("lookup"); setTimeout(() => document.getElementById("upTagInput").focus(), 50); } },
     { t: "Base Vault", s: "Go to", run: () => { location.href = "bases.html"; } },
     { t: "Sync clan data", s: "Action", run: () => forceClanSync() },
     { t: "Toggle light/dark", s: "Action", run: () => toggleTheme() }
   ].filter(x => !q || x.t.toLowerCase().includes(q));
   const players = (state.players || []).filter(p => q && (p.name.toLowerCase().includes(q) || p.tag.toLowerCase().includes(q)))
     .slice(0, 8).map(p => ({ t: p.name, s: `TH${p.thLevel} · ${p.tag}`, run: () => { upGoTab("roster"); openDrawer(p.tag); } }));
-  const tagLike = q && /^#?[0-9a-z]{4,12}$/i.test(q) && /\d|[a-z]/i.test(q) ? [{ t: `Look up ${normalizeTag(q)}`, s: "Any player", run: () => upLookupTag(normalizeTag(q)) }] : [];
-  return players.concat(tagLike, items);
+  return players.concat(items);
 }
 function upPalRender() {
   upPalItems = upPalBuild(document.getElementById("upPalInput").value);
@@ -4488,7 +4398,7 @@ document.addEventListener("keydown", e => {
 });
 window.addEventListener("DOMContentLoaded", () => {
   const h = (location.hash || "").replace("#", "");
-  if (h === "ranked" || h === "lookup") upGoTab(h);
+  if (h === "ranked") upGoTab(h);
 });
 
 </script>
