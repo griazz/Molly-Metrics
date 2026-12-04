@@ -906,30 +906,12 @@
     .card-footer-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 8px;
       padding-top: 8px;
       border-top: 1px solid var(--border);
       min-width: 0;
     }
-    .cc-btn {
-      flex: 1;
-      min-width: 0;
-      border: 1px solid var(--border);
-      background: var(--bg-input);
-      color: var(--text-sec);
-      border-radius: 8px;
-      padding: 5px 8px;
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 600;
-      text-align: left;
-      cursor: pointer;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .cc-btn:hover { border-color: var(--accent); color: var(--accent); }
     .card-actions {
       display: flex;
       align-items: center;
@@ -1428,15 +1410,19 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* ---------- Unit icons, CC strip, defense loadouts ---------- */
+    /* ---------- Unit icons, defense loadouts ---------- */
+    .meta-card { border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 14px; background: var(--bg-input); }
+    .meta-title { font-size: 13px; font-weight: 800; }
+    .meta-group { margin-top: 10px; }
+    .meta-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+    .lo-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px 4px 5px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-input); color: var(--text-sec); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; flex: 0 0 auto; }
+    .lo-chip.on { border-color: var(--accent); background: var(--accent-bg); color: var(--text); }
     .u-ico { position: relative; display: inline-flex; flex: 0 0 auto; width: 30px; height: 30px; }
     .u-ico img, .u-ico .u-mono { width: 100%; height: 100%; border-radius: 7px; object-fit: cover; background: var(--bg-input); border: 1px solid var(--border); }
     .u-ico .u-mono { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: var(--accent); }
     .u-ico.sm { width: 22px; height: 22px; }
     .u-count { position: absolute; right: -4px; bottom: -4px; font-size: 10px; font-weight: 800; line-height: 1; padding: 2px 3px; border-radius: 5px; background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border-strong); }
-    .cc-icons { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; flex: 1; min-width: 0; padding: 5px 7px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-input); color: var(--text-sec); cursor: pointer; font: inherit; font-size: 11px; text-align: left; }
-    .cc-icons:hover { border-color: var(--accent); }
-    .cc-label { font-weight: 800; font-size: 10px; color: var(--text-muted); }
+    .lo-label { font-weight: 800; font-size: 10px; color: var(--text-muted); }
     .loadout-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border-radius: 9px; border: 1px dashed var(--border-strong); background: transparent; color: var(--text-sec); font: inherit; font-size: 11px; cursor: pointer; text-align: left; }
     .loadout-row.set { border-style: solid; border-color: var(--border); background: var(--bg-input); }
     .loadout-sep { width: 1px; align-self: stretch; background: var(--border); }
@@ -1478,6 +1464,8 @@
   <div id="assignBanner" class="banner"></div>
 
   <!-- KPI OVERVIEW STRIP -->
+  <section id="loadoutMeta" class="meta-card" aria-label="Most used spell towers and guardians"></section>
+
   <div class="kpi-grid">
     <div class="kpi-card">
       <div class="kpi-label">Saved Posts</div>
@@ -1535,7 +1523,7 @@
   <!-- SEARCH, SORT, + ADD BASE & FILTER CHIPS TOOLBAR -->
   <section class="toolbar">
     <div class="toolbar-top">
-      <input type="search" id="searchInput" class="search-input" placeholder="Search @creator, CC, tags, runner..." />
+      <input type="search" id="searchInput" class="search-input" placeholder="Search @creator, tags, runner..." />
       <select id="sortSelect" class="sort-select" aria-label="Sort bases">
         <option value="trending">Sort: Trending</option>
         <option value="best_defense">Sort: Best Defense</option>
@@ -1547,6 +1535,8 @@
     </div>
 
     <div class="chip-row" id="catFilterRow"></div>
+    <div class="chip-row" id="towerFilterRow" aria-label="Filter by spell tower combination"></div>
+    <div class="chip-row" id="guardianFilterRow" aria-label="Filter by guardian"></div>
     <button type="button" id="thReviewBtn" class="action-btn subtle" style="display:none;" onclick="openThReview()"></button>
 
     <div id="activeCreatorRow" style="display:none;align-items:center;justify-content:space-between;gap:8px;">
@@ -1710,10 +1700,6 @@
               <label class="field-label" for="ytTh">Town Hall</label>
               <input id="ytTh" type="text" class="form-input" value="TH19" readonly />
             </div>
-            <div>
-              <label class="field-label" for="ytCc">CC Troops</label>
-              <input id="ytCc" type="text" class="form-input" placeholder="2 IG, 1 Furnace..." />
-            </div>
           </div>
           <div>
             <label class="field-label" for="ytLinks">Clash Link(s) * (one per line)</label>
@@ -1759,7 +1745,7 @@
         </div>
 
         <div>
-          <label class="field-label" for="manualCaption">Optional Post Caption (auto-fills CC &amp; tags)</label>
+          <label class="field-label" for="manualCaption">Optional Post Caption (auto-fills tags)</label>
           <textarea id="manualCaption" class="form-textarea" rows="2" placeholder="Paste post text..."></textarea>
         </div>
 
@@ -1775,10 +1761,6 @@
         </div>
 
         <div class="form-row-2">
-          <div>
-            <label class="field-label" for="manualCc">CC Troops</label>
-            <input id="manualCc" type="text" class="form-input" placeholder="2 IG, 1 Furnace..." />
-          </div>
           <div>
             <label class="field-label" for="manualTags">Tags (comma-separated)</label>
             <input id="manualTags" type="text" class="form-input" placeholder="Legend, War" />
@@ -1845,10 +1827,6 @@
         <input id="editLink" type="text" class="form-input" required />
       </div>
       <div>
-        <label class="field-label" for="editCc">CC Troops</label>
-        <input id="editCc" type="text" class="form-input" />
-      </div>
-      <div>
         <label class="field-label" for="editTags">Tags (comma-separated)</label>
         <input id="editTags" type="text" class="form-input" />
       </div>
@@ -1892,9 +1870,6 @@
     <div id="lbImagePills" class="chip-row" style="justify-content:center;max-width:100%;"></div>
   </div>
   <div class="lightbox-bot">
-    <div style="font-size:12px;color:var(--text-sec);min-width:0;overflow-wrap:anywhere;">
-      <strong>CC:</strong> <span id="lbCcText">None</span>
-    </div>
     <div id="lbStatsText" class="mono" style="font-size:11px;color:var(--text-muted);"></div>
   </div>
 </div>
@@ -2028,6 +2003,8 @@ const state = {
   myAccounts: [],
   favoriteIds: new Set(),
   selectedFilter: "",
+  selectedCombo: "",
+  selectedGuardian: "",
   hiddenIds: new Set(),
   metaThreats: [],
   socialRatings: { x: {}, youtube: {} },
@@ -2249,7 +2226,6 @@ function normalizeBaseRecord(raw) {
     likes: Number.isFinite(Number(raw.likes)) ? Number(raw.likes) : 0,
     likesHistory: Array.isArray(raw.likesHistory) ? raw.likesHistory : [],
     lastLikesSyncTs: Number(raw.lastLikesSyncTs) || 0,
-    ccTroops: String(raw.ccTroops || raw.CCTroops || "").trim(),
     tags: Array.isArray(raw.tags) && raw.tags.length > 0 ? raw.tags : ["Legend"],
     notes,
     copies: Number(raw.copies) || 0,
@@ -2278,7 +2254,6 @@ function toBackendBasePayload(b) {
     postUrl: b.postUrl || "",
     postTimestamp: Number(b.postTimestamp) || Date.now(),
     likes: Number(b.likes) || 0,
-    ccTroops: b.ccTroops || "",
     tags: Array.isArray(b.tags) ? b.tags : ["Legend"],
     notes: b.notes || "",
     copies: Number(b.copies) || 0
@@ -3087,75 +3062,6 @@ function parseBaseSectionLabel(line) {
   return /^[IVX]+$/.test(roman) ? "Base " + roman : "";
 }
 
-function cleanCcText(raw) {
-  const KEEP_UPPER = { IG: 1, HH: 1, CC: 1, TH: 1, BH: 1, LO: 1, PEKKA: 1 };
-  return String(raw || "")
-    .replace(/https?:\/\/\S+/gi, "")                                   // trailing URLs
-    .replace(/\(\s*[^\p{L}\p{N})]*\s*\)/gu, "")                        // empty / icon-only OCR parentheses: ( ), ( 💨 )
-    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "")          // emojis
-    .replace(/(\d+)\s*[xX×]\s*(?=[A-Za-z])/g, "$1x ")                  // "1xICE" -> "1x ICE"
-    .replace(/\b([A-Z]{2,})\b/g, w => KEEP_UPPER[w] ? w : w.charAt(0) + w.slice(1).toLowerCase())
-    .replace(/\s*,\s*(?:,\s*)*/g, ", ")
-    .replace(/\s+/g, " ")
-    .replace(/^[:\-–—=：,\s]+|[:\-–—=：,\s]+$/g, "")
-    .trim();
-}
-
-// Returns one cleaned CC string; multi-base posts with several CC blocks come back as "Base I: ... | Base II: ..."
-function extractCcTroops(text) {
-  if (!text) return "";
-  const lines = String(text).split(/\r?\n/);
-  const stripLead = l => l.replace(/^[\s\p{Extended_Pictographic}\uFE0F\u200D•\-–—|>]+/gu, "").trim();
-  const blocks = [];
-  let section = "";
-
-  for (let i = 0; i < lines.length; i++) {
-    const rawLine = lines[i];
-    const lab = parseBaseSectionLabel(rawLine);
-    if (lab) section = lab;
-
-    const line = stripLead(rawLine);
-    if (!line) continue;
-
-    // 1. Standard prefixes: "CC:", "CC Composition:", "Clan Castle -", "CC 2 IG..."
-    let m = line.match(/^(?:cc(?:\s*(?:troops|comp(?:osition)?))?|clan\s*castle)\s*(?:[:\-–—=：]\s*|\s+)(.+)$/i);
-
-    // 2. Castle emoji shorthand without "CC" text
-    if (!m && /^🏰/.test(rawLine.trim())) m = [null, line];
-
-    // 3. Inline parenthetical CC (e.g., "Layout Link :- (2 Ice 1 Lava)")
-    if (!m) {
-      const paren = line.match(/\(([^()]{3,60})\)/);
-      if (paren && /\b(?:ig|ice|furnace|witch|witches|hh|head\s*hunter|headhunter|hound|lava|gob|goblin|arch|archer|loon|balloon|dragon|super|valk|minion|titan|yeti|druid)\b/i.test(paren[1])) {
-        m = [null, paren[1]];
-      }
-    }
-    if (!m || !m[1]) continue;
-
-    let combined = m[1];
-    // Continuation lines of the same CC list ("1x Witch, 3x Archer")
-    for (let k = 1; k <= 2 && i + k < lines.length; k++) {
-      const nxt = stripLead(lines[i + k]);
-      if (!nxt || /https?:/i.test(nxt) || parseBaseSectionLabel(nxt)) break;
-      if (!/^\d+\s*[xX×]\s*[A-Za-z]/.test(nxt)) break;
-      combined += ", " + nxt;
-      i += 1;
-    }
-
-    const cleaned = cleanCcText(combined);
-    // Reject false positives like "CC link below"
-    if (cleaned && cleaned.length <= 120 && !/^link\b/i.test(cleaned)) {
-      blocks.push({ label: section, cc: cleaned });
-    }
-  }
-
-  if (blocks.length === 0) return "";
-  const uniq = [];
-  blocks.forEach(b => { if (!uniq.some(u => u.cc.toLowerCase() === b.cc.toLowerCase())) uniq.push(b); });
-  if (uniq.length === 1) return uniq[0].cc;
-  return uniq.map(b => (b.label ? b.label + ": " : "") + b.cc).join(" | ");
-}
-
 function extractArchetypeTags(text) {
   const hay = String(text || "");
   const rules = [
@@ -3258,7 +3164,6 @@ async function handleXImportSubmit(e) {
         const baseLinks = extractLinkObjectsFromText(payload.text, rawLinks);
         const primary = baseLinks[0];
         const thLevel = extractTownHallFromLinkOrText(primary.url);
-        const ccTroops = extractCcTroops(payload.text);
         const tags = extractArchetypeTags(payload.text);
 
         const candidate = {
@@ -3273,7 +3178,6 @@ async function handleXImportSubmit(e) {
           postUrl: payload.postUrl,
           postTimestamp: payload.postTimestamp,
           likes: payload.likes,
-          ccTroops,
           tags,
           notes: payload.text ? payload.text.slice(0, 140) : "",
           copies: 0,
@@ -3395,8 +3299,6 @@ async function pasteFromClipboardToX() {
 
 function autoFillManualFromCaption(caption) {
   if (!caption) return;
-  const cc = extractCcTroops(caption);
-  if (cc) document.getElementById("manualCc").value = cc;
   const tags = extractArchetypeTags(caption);
   if (tags.length) document.getElementById("manualTags").value = tags.join(", ");
   const links = extractClashBaseLinks(caption);
@@ -3678,7 +3580,6 @@ function fillYoutubeReview(parsed) {
   document.getElementById("ytCreator").value = p.creatorHandle || "";
   document.getElementById("ytPostDate").value = toDatetimeLocalValue(Number(p.postTimestamp) || Date.now());
   document.getElementById("ytTh").value = p.thLevel || "TH19";
-  document.getElementById("ytCc").value = p.ccTroops || "";
   document.getElementById("ytLinks").value = (p.baseLinks || []).map(l => {
     if (typeof l === "string") return l;
     const generic = !l.label || /^Base #\d+$/i.test(l.label);
@@ -3811,7 +3712,6 @@ async function saveYoutubeBase() {
       postUrl: `https://www.youtube.com/watch?v=${videoId}`,
       postTimestamp: Number.isNaN(ts) ? Date.now() : ts,
       likes: state.youtube.likes,
-      ccTroops: document.getElementById("ytCc").value.trim(),
       tags,
       notes: notes.slice(0, 140),
       copies: 0,
@@ -3890,7 +3790,6 @@ async function handleManualFormSubmit(e) {
       postUrl: document.getElementById("manualPostUrl").value.trim(),
       postTimestamp: Date.now(),
       likes: Math.max(0, parseInt(document.getElementById("manualLikes").value, 10) || 0),
-      ccTroops: document.getElementById("manualCc").value.trim(),
       tags,
       notes: caption.slice(0, 140),
       copies: 0,
@@ -4113,15 +4012,103 @@ function renderFilterChips() {
   }
 }
 
+/* ---------- Spell tower combinations & guardians ---------- */
+// Order doesn't matter: Rage + Poison is the same combo as Poison + Rage
+function comboKey(towers) {
+  const order = SPELL_TOWER_OPTIONS.map(o => o.key);
+  const list = (towers || []).filter(k => order.includes(k));
+  return list.length === 2 ? list.sort((a, b) => order.indexOf(a) - order.indexOf(b)).join("+") : "";
+}
+
+const TOWER_COMBOS = SPELL_TOWER_OPTIONS.flatMap((a, i) => SPELL_TOWER_OPTIONS.slice(i).map(b => ({
+  key: `${a.key}+${b.key}`,
+  label: `${a.label} + ${b.label}`,
+  parts: [a, b]
+})));
+
+// Index of the first layout in a post that matches both loadout filters, or -1
+function matchingLinkIndex(base, combo, guardian) {
+  return (base.baseLinks || []).findIndex(link => {
+    const lo = (base.loadouts || {})[loadoutKey(link)] || {};
+    return (!combo || comboKey(lo.towers) === combo) && (!guardian || lo.guardian === guardian);
+  });
+}
+
+function matchesLoadoutFilter(base, combo, guardian) {
+  return (!combo && !guardian) || matchingLinkIndex(base, combo, guardian) > -1;
+}
+
+// Usage across every marked TH19 layout that isn't hidden
+function loadoutUsage() {
+  const combos = {}, guardians = {};
+  let comboTotal = 0, guardianTotal = 0;
+  basesForFilter("").forEach(base => (base.baseLinks || []).forEach(link => {
+    const lo = (base.loadouts || {})[loadoutKey(link)];
+    if (!lo) return;
+    const c = comboKey(lo.towers);
+    if (c) { combos[c] = (combos[c] || 0) + 1; comboTotal++; }
+    if (lo.guardian) { guardians[lo.guardian] = (guardians[lo.guardian] || 0) + 1; guardianTotal++; }
+  }));
+  return { combos, guardians, comboTotal, guardianTotal };
+}
+
+function loadoutChip(kind, key, label, icons, extra) {
+  const on = (kind === "combo" ? state.selectedCombo : state.selectedGuardian) === key;
+  return `<button type="button" class="lo-chip ${on ? "on" : ""}" aria-pressed="${on}" title="${escHtml(label)}" aria-label="${escHtml(label + " " + extra)}" onclick="setLoadoutFilter('${kind}', '${key}')">
+    ${icons.map(o => unitIcon(o.path, o.label, "", "sm")).join("")}<span>${escHtml(extra)}</span>
+  </button>`;
+}
+
+function renderLoadoutMeta() {
+  const u = loadoutUsage();
+  const ranked = (options, counts, total, kind) => {
+    const rows = options.filter(o => counts[o.key]).sort((a, b) => counts[b.key] - counts[a.key]).slice(0, 3);
+    return rows.length
+      ? rows.map((o, i) => loadoutChip(kind, o.key, o.label, o.parts || [o], `#${i + 1} · ${Math.round(counts[o.key] / total * 100)}% (${counts[o.key]})`)).join("")
+      : `<span style="font-size:11px;color:var(--text-muted);">None marked yet. Add them on a base card below.</span>`;
+  };
+  document.getElementById("loadoutMeta").innerHTML = `
+    <div class="meta-title">Most Used in the Vault</div>
+    <div class="meta-group"><span class="lo-label">SPELL TOWER COMBOS · ${u.comboTotal} marked</span>
+      <div class="meta-chips">${ranked(TOWER_COMBOS, u.combos, u.comboTotal, "combo")}</div></div>
+    <div class="meta-group"><span class="lo-label">GUARDIANS · ${u.guardianTotal} marked</span>
+      <div class="meta-chips">${ranked(GUARDIAN_OPTIONS, u.guardians, u.guardianTotal, "guardian")}</div></div>
+  `;
+}
+
+// Counts reflect the other filters in use, so a chip shows what tapping it would give
+function renderLoadoutFilters() {
+  const pool = basesForFilter(state.selectedFilter);
+  const count = (c, g) => pool.filter(b => matchesLoadoutFilter(b, c, g)).length;
+  document.getElementById("towerFilterRow").innerHTML = TOWER_COMBOS
+    .map(o => loadoutChip("combo", o.key, o.label, o.parts, String(count(o.key, state.selectedGuardian)))).join("");
+  document.getElementById("guardianFilterRow").innerHTML = GUARDIAN_OPTIONS
+    .map(o => loadoutChip("guardian", o.key, o.label, [o], `${o.label} ${count(state.selectedCombo, o.key)}`)).join("");
+}
+
+function setLoadoutFilter(kind, key) {
+  const field = kind === "combo" ? "selectedCombo" : "selectedGuardian";
+  state[field] = state[field] === key ? "" : key;
+  // Slide multi-base posts to the layout that matched
+  if (state.selectedCombo || state.selectedGuardian) {
+    state.bases.forEach(b => {
+      const i = matchingLinkIndex(b, state.selectedCombo, state.selectedGuardian);
+      if (i > -1 && editSlidesAligned(b)) state.carouselIndexByBase[b.id] = i;
+    });
+  }
+  renderAll();
+}
+
 function getFilteredAndSortedBases() {
   const q = state.searchQuery.trim().toLowerCase();
   state.socialRatings = computeSocialRatings(state.bases);
   const list = basesForFilter(state.selectedFilter).filter(base => {
+    if (!matchesLoadoutFilter(base, state.selectedCombo, state.selectedGuardian)) return false;
     if (state.selectedCreator && normalizeHandleKey(base.creatorHandle) !== normalizeHandleKey(state.selectedCreator)) return false;
     if (q) {
       const runnerText = (base.defenseStats.activePlayers || []).map(p => `${p.name} ${p.tag}`).join(" ");
       const linkLabels = (base.baseLinks || []).map(l => l.label).join(" ");
-      const hay = [base.creatorHandle, base.ccTroops, ...(base.tags || []), base.notes, runnerText, linkLabels].join(" ").toLowerCase();
+      const hay = [base.creatorHandle, ...(base.tags || []), base.notes, runnerText, linkLabels].join(" ").toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -4144,7 +4131,7 @@ function getFilteredAndSortedBases() {
 }
 
 /* ============================================================
-   ICONS, CLAN CASTLE PARSING & DEFENSE LOADOUTS
+   ICONS & DEFENSE LOADOUTS
 ============================================================ */
 function unitSlug(name) {
   return String(name || "").toLowerCase().replace(/[^a-z0-9\s_-]/g, "").trim().replace(/[\s-]+/g, "_");
@@ -4171,70 +4158,6 @@ function unitIconFail(img) {
   img.replaceWith(box);
 }
 
-// alias -> [display name, type]. Longest alias wins.
-const CC_UNITS = (() => {
-  const map = {};
-  const add = (name, type, aliases) => [name.toLowerCase(), ...aliases].forEach(a => { map[a] = [name, type]; });
-  const t = (name, ...al) => add(name, "troop", al);
-  t("Ice Golem", "ig", "ice", "ice gol", "icegolem"); t("Headhunter", "hh", "head hunter"); t("Furnace");
-  t("Witch"); t("Ruin Witch"); t("Archer", "arch"); t("Barbarian", "barb"); t("Goblin", "gob"); t("Sneaky Goblin", "sneaky gob", "sneaky");
-  t("Wizard", "wiz"); t("Super Wizard", "super wiz", "swiz"); t("Ice Wizard"); t("Lava Hound", "lava", "hound", "lh"); t("Ice Hound");
-  t("Balloon", "loon"); t("Rocket Balloon", "rocket loon"); t("Dragon", "drag"); t("Baby Dragon", "baby drag", "bd");
-  t("Electro Dragon", "e drag", "edrag"); t("Dragon Rider"); t("Inferno Dragon"); t("Super Dragon");
-  t("Valkyrie", "valk", "valky"); t("Super Valkyrie", "super valk"); t("Minion"); t("Super Minion", "sminion", "super min");
-  t("Electro Titan", "titan", "etitan"); t("Yeti"); t("Super Yeti"); t("Druid"); t("Bowler"); t("Super Bowler"); t("Golem");
-  t("PEKKA", "p.e.k.k.a"); t("Hog Rider", "hog"); t("Miner"); t("Giant"); t("Super Giant"); t("Wall Breaker", "wb");
-  t("Super Wall Breaker"); t("Super Barbarian", "super barb"); t("Super Archer"); t("Super Witch"); t("Healer");
-  t("Apprentice Warden", "apprentice", "app warden"); t("Root Rider"); t("Thrower"); t("Meteor Golem"); t("Ice Minion");
-  t("Skeleton Barrel"); t("Super Hog Rider", "super hog"); t("Super Miner");
-  ["Wall Wrecker", "Battle Blimp", "Stone Slammer", "Siege Barracks", "Log Launcher", "Flame Flinger", "Battle Drill", "Troop Launcher"].forEach(n => t(n));
-  ["Rage", "Poison", "Freeze", "Healing", "Jump", "Haste", "Invisibility", "Lightning", "Earthquake", "Clone", "Skeleton", "Bat", "Overgrowth", "Recall", "Revive", "Totem", "Ice Block"]
-    .forEach(n => add(n + " Spell", "spell", ["Rage", "Poison", "Freeze", "Haste", "Invisibility", "Earthquake"].includes(n) ? [n.toLowerCase()] : []));
-  add("Invisibility Spell", "spell", ["invis"]);
-  return map;
-})();
-
-function lookupCcUnit(text) {
-  const clean = text.toLowerCase().replace(/[^a-z.\s]/g, " ").replace(/\s+/g, " ").trim().replace(/\.$/, "");
-  const forms = [clean, clean.replace(/ies$/, "y"), clean.replace(/es$/, ""), clean.replace(/s$/, "")];
-  const hit = forms.find(f => Object.prototype.hasOwnProperty.call(CC_UNITS, f));
-  return hit ? CC_UNITS[hit] : null;
-}
-
-// "Base I: 2 IG, 1 Furnace | Base II: ..." -> [{ label, items: [{count, name, type, raw}] }]
-function parseCcBlocks(ccText) {
-  return String(ccText || "").split("|").map(block => {
-    const m = block.match(/^\s*(base\s*[ivx\d]+)\s*:(.*)$/i);
-    const label = m ? m[1] : "";
-    const body = (m ? m[2] : block).replace(/(\d+)\s*[x×](?![a-z]{0,1}\b)/gi, "$1 ");
-    const parts = body.split(/[,+&\/;]|\band\b|(?=\b\d+\s*[x×]?\s*[a-z])/i).map(x => x.trim()).filter(Boolean);
-    const items = parts.map(raw => {
-      const pm = raw.match(/^(\d+)?\s*(?:[x×]\s+)?(.*?)(?:\s*[x×]\s*(\d+))?$/i);
-      const count = Number(pm[1] || pm[3]) || 1;
-      const unit = lookupCcUnit(pm[2]);
-      return unit ? { count, name: unit[0], type: unit[1], raw } : { count, name: "", type: "", raw };
-    }).filter(i => i.name || /[a-z]/i.test(i.raw));
-    return { label, items };
-  }).filter(b => b.items.length);
-}
-
-// Recognized units become icons; anything unrecognized stays as text so nothing is lost
-function ccIconsHtml(ccText) {
-  return parseCcBlocks(ccText).map(block => `
-    ${block.label ? `<span class="cc-label">${escHtml(block.label)}</span>` : ""}
-    ${block.items.map(i => {
-      if (!i.name) return `<span>${escHtml(i.raw)}</span>`;
-      const path = i.type === "spell" ? `spells/${unitSlug(i.name)}.webp` : troopPath(i.name);
-      return unitIcon(path, i.name, i.count, "");
-    }).join("")}
-  `).join("");
-}
-
-function copyBaseCc(baseId) {
-  const b = state.bases.find(x => x.id === baseId);
-  if (b) copyCc(b.ccTroops);
-}
-
 function loadoutKey(link) { return link.canonicalId || link.url; }
 
 function activeLinkIndex(b) {
@@ -4257,10 +4180,10 @@ function loadoutRowsHtml(b) {
     return `
       <button type="button" class="loadout-row ${set ? "set" : ""}" onclick="openLoadoutModal('${escHtml(b.id)}', ${i})" title="Edit spell towers and guardian">
         ${set ? `
-          <span class="cc-label">TOWERS</span>
+          <span class="lo-label">TOWERS</span>
           ${towers.map(o => unitIcon(o.path, o.label + " Spell Tower", "", "")).join("") || "—"}
           <span class="loadout-sep"></span>
-          <span class="cc-label">GUARDIAN</span>
+          <span class="lo-label">GUARDIAN</span>
           ${guard ? unitIcon(guard.path, guard.label, "", "") : "—"}
         ` : `＋ Mark spell towers &amp; guardian`}
         ${name ? `<span class="loadout-name">${escHtml(name)}</span>` : ""}
@@ -4541,9 +4464,6 @@ function renderGallery() {
           ${base.notes ? `<div style="font-size:11px;color:var(--text-sec);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escHtml(base.notes)}</div>` : ""}
           <div data-loadout-base="${escHtml(base.id)}" style="display:flex;flex-direction:column;gap:5px;">${loadoutRowsHtml(base)}</div>
           <div class="card-footer-row">
-            ${base.ccTroops
-              ? `<button type="button" class="cc-icons" title="${escHtml(base.ccTroops)} (tap to copy)" onclick="copyBaseCc('${escHtml(base.id)}')"><span class="cc-label">CC</span>${ccIconsHtml(base.ccTroops)}</button>`
-              : `<span style="font-size:11px;color:var(--text-muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">No CC specified</span>`}
             <div class="card-actions">
               <span class="mono" style="font-size:11px;color:var(--text-muted);margin-right:2px;" title="Times equipped">✓${base.copies || 0}</span>
               <button type="button" class="small-ico-btn" title="Edit" onclick="openEditModal('${escHtml(base.id)}')">✏️</button>
@@ -4633,9 +4553,11 @@ function jumpCardCarousel(baseId, idx) {
 
 function renderAll() {
   renderHeader();
+  renderLoadoutMeta();
   renderKpis();
   renderInsightsPanel();
   renderFilterChips();
+  renderLoadoutFilters();
   renderGallery();
   renderAssignBanner();
   tryHandleDeepLink();
@@ -4720,11 +4642,14 @@ function tryHandleDeepLink() {
   if (!card) {
     // An active filter/search may be hiding it: reset and re-render the gallery
     state.selectedFilter = state.hiddenIds.has(dl.baseId) ? "hidden" : "";
+    state.selectedCombo = "";
+    state.selectedGuardian = "";
     state.selectedCreator = "";
     state.searchQuery = "";
     const searchEl = document.getElementById("searchInput");
     if (searchEl) searchEl.value = "";
     renderFilterChips();
+    renderLoadoutFilters();
     renderGallery();
     card = findBaseCardEl(dl.baseId);
   }
@@ -4771,6 +4696,8 @@ function toggleCreatorFilter(handle) {
 function clearCreatorFilter() { state.selectedCreator = ""; renderAll(); }
 function resetAllFilters() {
   state.selectedFilter = "";
+  state.selectedCombo = "";
+  state.selectedGuardian = "";
   state.selectedCreator = "";
   state.searchQuery = "";
   document.getElementById("searchInput").value = "";
@@ -4792,10 +4719,6 @@ function toggleRunners(baseId) {
   if (state.expandedRunnersBaseIds.has(baseId)) state.expandedRunnersBaseIds.delete(baseId);
   else state.expandedRunnersBaseIds.add(baseId);
   renderGallery();
-}
-
-async function copyCc(ccText) {
-  if (await copyTextToClipboard(ccText)) showToast(`Copied CC: "${ccText}"`);
 }
 
 function confirmUnassign(baseId, tag, name, linkId) {
@@ -4881,7 +4804,6 @@ function openEditModal(baseId) {
   document.getElementById("editPostDate").value = toDatetimeLocalValue(b.postTimestamp);
   document.getElementById("editLikes").value = b.likes || 0;
   document.getElementById("editLink").value = b.baseLink;
-  document.getElementById("editCc").value = b.ccTroops || "";
   document.getElementById("editTags").value = (b.tags || []).join(", ");
   document.getElementById("editNotes").value = b.notes || "";
 
@@ -4928,9 +4850,6 @@ function openLightbox(baseId) {
   document.getElementById("lbThBadge").textContent = b.thLevel;
   document.getElementById("lbCreator").textContent = formatCreator(b.creatorHandle);
   document.getElementById("lbDate").textContent = formatExactDate(b.postTimestamp);
-  const lbCc = document.getElementById("lbCcText");
-  if (b.ccTroops) lbCc.innerHTML = `<span style="display:inline-flex;flex-wrap:wrap;gap:7px;align-items:center;vertical-align:middle;">${ccIconsHtml(b.ccTroops)}</span>`;
-  else lbCc.textContent = "None specified";
 
   const ds = normalizeDefenseStats(b.defenseStats);
   const lbAdjText = (ds.adjustedStarsDelta !== null ? ` · ${formatAdjustedDeltaText(ds.adjustedStarsDelta)} vs exp` : "")
@@ -5154,7 +5073,6 @@ function bindStaticEvents() {
         baseLink: newPrimaryLink || document.getElementById("editLink").value.trim() || target.baseLink,
         postTimestamp: !Number.isNaN(parsedTs) ? parsedTs : target.postTimestamp,
         likes: Math.max(0, parseInt(document.getElementById("editLikes").value, 10) || 0),
-        ccTroops: document.getElementById("editCc").value.trim(),
         tags: tags.length ? tags : ["Legend"],
         notes: document.getElementById("editNotes").value.trim()
       });
