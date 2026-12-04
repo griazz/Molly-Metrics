@@ -1427,6 +1427,27 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    /* ---------- Unit icons, CC strip, defense loadouts ---------- */
+    .u-ico { position: relative; display: inline-flex; flex: 0 0 auto; width: 30px; height: 30px; }
+    .u-ico img, .u-ico .u-mono { width: 100%; height: 100%; border-radius: 7px; object-fit: cover; background: var(--bg-input); border: 1px solid var(--border); }
+    .u-ico .u-mono { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: var(--accent); }
+    .u-ico.sm { width: 22px; height: 22px; }
+    .u-count { position: absolute; right: -4px; bottom: -4px; font-size: 10px; font-weight: 800; line-height: 1; padding: 2px 3px; border-radius: 5px; background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border-strong); }
+    .cc-icons { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; flex: 1; min-width: 0; padding: 5px 7px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-input); color: var(--text-sec); cursor: pointer; font: inherit; font-size: 11px; text-align: left; }
+    .cc-icons:hover { border-color: var(--accent); }
+    .cc-label { font-weight: 800; font-size: 10px; color: var(--text-muted); }
+    .loadout-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border-radius: 9px; border: 1px dashed var(--border-strong); background: transparent; color: var(--text-sec); font: inherit; font-size: 11px; cursor: pointer; text-align: left; }
+    .loadout-row.set { border-style: solid; border-color: var(--border); background: var(--bg-input); }
+    .loadout-sep { width: 1px; align-self: stretch; background: var(--border); }
+    .loadout-name { margin-left: auto; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pick-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pick-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 72px; padding: 8px; border-radius: 10px; border: 2px solid var(--border); background: var(--bg-input); color: var(--text-sec); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .pick-btn .u-ico { width: 42px; height: 42px; }
+    .pick-btn.on { border-color: var(--accent); background: var(--accent-bg); color: var(--text); }
+    .review-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .review-row img { width: 72px; height: 48px; object-fit: cover; border-radius: 8px; background: var(--bg-input); }
+    .review-row > div { flex: 1; min-width: 0; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -1481,9 +1502,9 @@
       <div style="min-width:0;">
         <div class="panel-title">
           <span>⚔️ Ranked Defense Telemetry</span>
-          <span class="mini-badge def">KILLERS &amp; BUILDERS</span>
+          <span class="mini-badge def">Threats &amp; Builders</span>
         </div>
-        <div class="panel-sub">Top enemy 3★ troops &amp; strongest vault builders</div>
+        <div class="panel-sub">Armies most likely to triple you &amp; strongest vault builders</div>
       </div>
       <span id="insightsChevron" class="mono" style="font-size:12px;color:var(--text-muted);flex-shrink:0;">▼</span>
     </button>
@@ -1491,8 +1512,8 @@
     <div id="insightsBody" class="insights-grid" style="display:none;">
       <div class="insight-box">
         <div class="insight-head">
-          <span class="insight-label" style="color:var(--red);">🎯 3★ Meta Threats</span>
-          <span style="font-size:10px;color:var(--text-muted);">Core 3★ Troops</span>
+          <span class="insight-label" style="color:var(--red);">🎯 TH19 Meta Threats</span>
+          <span style="font-size:10px;color:var(--text-muted);">Clan 30d + Top 100</span>
         </div>
         <div id="defenseKillersList" class="insight-list">
           <div style="font-size:12px;color:var(--text-muted);">Loading telemetry...</div>
@@ -1502,7 +1523,7 @@
       <div class="insight-box">
         <div class="insight-head">
           <span class="insight-label" style="color:var(--amber);">🏆 Top Vault Builders</span>
-          <span style="font-size:10px;color:var(--text-muted);">Lowest ★ Allowed</span>
+          <span style="font-size:10px;color:var(--text-muted);">Best Defense Rating</span>
         </div>
         <div id="topBuildersList" class="insight-list">
           <div style="font-size:12px;color:var(--text-muted);">Loading builders...</div>
@@ -1525,8 +1546,8 @@
       <button type="button" class="add-base-btn" onclick="openAddBaseModal('x')">+ Add Base</button>
     </div>
 
-    <div class="chip-row" id="thFilterRow"></div>
     <div class="chip-row" id="catFilterRow"></div>
+    <button type="button" id="thReviewBtn" class="action-btn subtle" style="display:none;" onclick="openThReview()"></button>
 
     <div id="activeCreatorRow" style="display:none;align-items:center;justify-content:space-between;gap:8px;">
       <span class="mini-badge ds" id="activeCreatorBadge">Creator: @handle</span>
@@ -1687,7 +1708,7 @@
           <div class="form-row-2">
             <div>
               <label class="field-label" for="ytTh">Town Hall</label>
-              <input id="ytTh" type="text" class="form-input" value="TH19" />
+              <input id="ytTh" type="text" class="form-input" value="TH19" readonly />
             </div>
             <div>
               <label class="field-label" for="ytCc">CC Troops</label>
@@ -1745,7 +1766,7 @@
         <div class="form-row-2">
           <div>
             <label class="field-label" for="manualTh">Town Hall</label>
-            <input id="manualTh" type="text" class="form-input" value="TH19" />
+            <input id="manualTh" type="text" class="form-input" value="TH19" readonly />
           </div>
           <div>
             <label class="field-label" for="manualCreator">Creator @Handle</label>
@@ -1802,7 +1823,7 @@
       <div class="form-row-2">
         <div>
           <label class="field-label" for="editTh">Town Hall</label>
-          <input id="editTh" type="text" class="form-input" required />
+          <select id="editTh" class="form-input"></select>
         </div>
         <div>
           <label class="field-label" for="editCreator">Creator @Handle</label>
@@ -1921,6 +1942,37 @@
   </div>
 </div>
 
+<!-- MODAL: SPELL TOWERS + GUARDIAN -->
+<div id="loadoutModal" class="modal-overlay" onclick="if(event.target===this)closeModal('loadoutModal')">
+  <div class="modal-box" style="max-width:440px;">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">Defense Loadout</div>
+        <div class="modal-sub">Shared with the whole clan</div>
+      </div>
+      <button type="button" class="modal-close-btn" onclick="closeModal('loadoutModal')">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <div id="loadoutBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <button type="button" id="btnSaveLoadout" class="btn-sync-primary" style="width:100%;" onclick="saveLoadout()">Save Loadout</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: BASES LABELED BELOW TH19 -->
+<div id="thReviewModal" class="modal-overlay" onclick="if(event.target===this)closeModal('thReviewModal')">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">Labeled Below TH19</div>
+        <div class="modal-sub">Not shown in the vault. Relabel any that are really TH19.</div>
+      </div>
+      <button type="button" class="modal-close-btn" onclick="closeModal('thReviewModal')">✕ Close</button>
+    </div>
+    <div class="modal-body" id="thReviewBody"></div>
+  </div>
+</div>
+
 <!-- TOAST -->
 <div id="toast" class="toast"></div>
 
@@ -1937,12 +1989,31 @@ function getWebAppUrl() {
 const STORAGE_KEYS = {
   CACHE: "molly_basevault_cache_v3",
   FAVORITES: "molly_basevault_favorites_v1",
+  HIDDEN: "molly_basevault_hidden_v1",
   MY_ACCOUNTS: "molly_my_accounts",
   INSIGHTS_OPEN: "molly_vault_insights_open_v2"
 };
 
-const STANDARD_THS = ["All", "TH19", "TH18", "TH17", "TH16"];
-const STANDARD_CATS = ["All", "Legend", "L1", "Ranked", "War", "Pro / ESL", "Tested", "Untested", "Progress", "Anti-Bowler", "Anti-LaLo", "Rage/Poison", "Auto-X", "Discord", "YouTube", "Favorites"];
+const VAULT_FILTERS = [
+  { key: "youtube",   label: "YouTube" },
+  { key: "autox",     label: "Auto-X" },
+  { key: "hidden",    label: "Hidden" },
+  { key: "favorites", label: "★ Favorites" }
+];
+
+const UNIT_ICON_BASE_URL = "https://media.goofygoblins.gg/unit-icons";
+const UNIT_ICON_FALLBACK_URL = "https://raw.githubusercontent.com/ClashKingInc/ClashKingAssets/main/assets";
+
+const SPELL_TOWER_OPTIONS = [
+  { key: "rage",         label: "Rage",   path: "spells/rage_spell.webp" },
+  { key: "poison",       label: "Poison", path: "spells/poison_spell.webp" },
+  { key: "invisibility", label: "Invis",  path: "spells/invisibility_spell.webp" }
+];
+const GUARDIAN_OPTIONS = [
+  { key: "smasher",  label: "Smasher",  path: "guardians/smasher/icon.webp" },
+  { key: "longshot", label: "Longshot", path: "guardians/longshot/icon.webp" },
+  { key: "logger",   label: "Logger",   path: "guardians/logger/icon.webp" }
+];
 
 /* ============================================================
    APPLICATION STATE
@@ -1956,8 +2027,11 @@ const state = {
   topBuilders: [],
   myAccounts: [],
   favoriteIds: new Set(),
-  selectedTh: "All",
-  selectedCategory: "All",
+  selectedFilter: "",
+  hiddenIds: new Set(),
+  metaThreats: [],
+  socialRatings: { x: {}, youtube: {} },
+  loadoutDraft: null,
   selectedCreator: "",
   searchQuery: "",
   sortBy: "trending",
@@ -2075,6 +2149,8 @@ function normalizeDefenseStats(raw) {
     adjustedStarsDelta: Number.isFinite(Number(ds.adjustedStarsDelta)) ? Number(ds.adjustedStarsDelta) : null,
     adjustedDestDelta: Number.isFinite(Number(ds.adjustedDestDelta)) ? Number(ds.adjustedDestDelta) : null,
     defenseRating: Number.isFinite(Number(ds.defenseRating)) ? Number(ds.defenseRating) : null,
+    ratingConfidence: String(ds.ratingConfidence || ""),
+    attackerMatched: Number(ds.attackerMatched) || 0,
     activePlayers:   Array.isArray(ds.activePlayers) ? ds.activePlayers : [],
     topKillers:      Array.isArray(ds.topKillers) ? ds.topKillers : []
   };
@@ -2093,7 +2169,7 @@ function getAdjustedDeltaBadge(ds) {
   const delta = ds.adjustedStarsDelta;
   const cls = delta <= -0.15 ? "in" : (delta > 0.15 ? "def" : "amb");
   const rating = (ds.defenseRating !== null && ds.defenseRating !== undefined) ? ds.defenseRating : "—";
-  const title = `Raw: ${Number(ds.avgStarsAllowed || 0).toFixed(2)}★ vs Expected: ${Number(ds.expectedStarsAllowed || 0).toFixed(2)}★ (League + Account baseline) · Defense Rating: ${rating}/100`;
+  const title = `Raw: ${Number(ds.avgStarsAllowed || 0).toFixed(2)}★ vs Expected: ${Number(ds.expectedStarsAllowed || 0).toFixed(2)}★ (attacker + league baseline) · Defense Rating: ${rating}/100`;
   return `<span class="mini-badge ${cls}" title="${escHtml(title)}">${formatAdjustedDeltaText(delta)} vs exp</span>`;
 }
 
@@ -2104,7 +2180,7 @@ function getBuilderDeltaBadge(b) {
   if (b.adjustedStarsDelta === null || b.adjustedStarsDelta === undefined || !Number.isFinite(delta)) return "";
   const cls = delta <= -0.15 ? "in" : (delta > 0.15 ? "def" : "amb");
   const rating = Number.isFinite(Number(b.defenseRating)) && b.defenseRating !== null ? Number(b.defenseRating) : "—";
-  const title = `Raw: ${Number(b.avgStarsAllowed || 0).toFixed(2)}★ · ${formatAdjustedDeltaText(delta)} vs League + Account expected · Defense Rating: ${rating}/100`;
+  const title = `Raw: ${Number(b.avgStarsAllowed || 0).toFixed(2)}★ · ${formatAdjustedDeltaText(delta)} vs attacker + league expected · Defense Rating: ${rating}/100`;
   return `<span class="mini-badge ${cls}" title="${escHtml(title)}">${formatAdjustedDeltaText(delta)}</span>`;
 }
 
@@ -2179,6 +2255,7 @@ function normalizeBaseRecord(raw) {
     copies: Number(raw.copies) || 0,
     createdAt: Number(raw.createdAt) || Date.now(),
     favorite: state.favoriteIds.has(id) || Boolean(raw.favorite),
+    loadouts: (raw.loadouts && typeof raw.loadouts === "object") ? raw.loadouts : {},
     defenseStats: normalizeDefenseStats(raw.defenseStats)
   };
 }
@@ -2224,6 +2301,12 @@ function loadLocalPreferences() {
       if (Array.isArray(arr)) state.favoriteIds = new Set(arr);
     }
 
+    const hidRaw = localStorage.getItem(STORAGE_KEYS.HIDDEN);
+    if (hidRaw) {
+      const arr = JSON.parse(hidRaw);
+      if (Array.isArray(arr)) state.hiddenIds = new Set(arr.map(String));
+    }
+
     const cacheRaw = localStorage.getItem(STORAGE_KEYS.CACHE);
     if (cacheRaw) {
       const cached = JSON.parse(cacheRaw);
@@ -2234,6 +2317,7 @@ function loadLocalPreferences() {
         if (Array.isArray(cached.roster)) state.roster = cached.roster;
         if (Array.isArray(cached.defenseKillers)) state.defenseKillers = cached.defenseKillers;
         if (Array.isArray(cached.topBuilders)) state.topBuilders = cached.topBuilders;
+        if (Array.isArray(cached.metaThreats)) state.metaThreats = cached.metaThreats;
         if (cached.playerSlotCounts && typeof cached.playerSlotCounts === "object") state.playerSlotCounts = cached.playerSlotCounts;
       }
     }
@@ -2249,6 +2333,7 @@ function saveLocalCache() {
       roster: state.roster,
       defenseKillers: state.defenseKillers,
       topBuilders: state.topBuilders,
+      metaThreats: state.metaThreats,
       playerSlotCounts: state.playerSlotCounts
     }));
   } catch (_) {}
@@ -2307,6 +2392,7 @@ async function loadVaultAndRosterFromBackend(showSuccessToast = false) {
       state.bases = data.bases.map(normalizeBaseRecord);
       state.defenseKillers = Array.isArray(data.defenseKillers) ? data.defenseKillers : [];
       state.topBuilders = Array.isArray(data.topBuilders) ? data.topBuilders : [];
+      state.metaThreats = Array.isArray(data.metaThreats) ? data.metaThreats : [];
       state.playerSlotCounts = (data.playerSlotCounts && typeof data.playerSlotCounts === "object") ? data.playerSlotCounts : {};
     } else {
       const bRes = await fetch(`${getWebAppUrl()}?action=getBases`);
@@ -2315,6 +2401,7 @@ async function loadVaultAndRosterFromBackend(showSuccessToast = false) {
         state.bases = Array.isArray(bData.bases) ? bData.bases.map(normalizeBaseRecord) : [];
         state.defenseKillers = Array.isArray(bData.defenseKillers) ? bData.defenseKillers : [];
         state.topBuilders = Array.isArray(bData.topBuilders) ? bData.topBuilders : [];
+        state.metaThreats = Array.isArray(bData.metaThreats) ? bData.metaThreats : [];
         state.playerSlotCounts = (bData.playerSlotCounts && typeof bData.playerSlotCounts === "object") ? bData.playerSlotCounts : {};
       }
     }
@@ -3170,7 +3257,7 @@ async function handleXImportSubmit(e) {
         // GROUP ALL LINKS AND ALL IMAGES INTO ONE SINGLE POST RECORD
         const baseLinks = extractLinkObjectsFromText(payload.text, rawLinks);
         const primary = baseLinks[0];
-        const thLevel = extractTownHallFromLinkOrText(primary.url, payload.text);
+        const thLevel = extractTownHallFromLinkOrText(primary.url);
         const ccTroops = extractCcTroops(payload.text);
         const tags = extractArchetypeTags(payload.text);
 
@@ -3227,6 +3314,7 @@ async function handleXImportSubmit(e) {
       if (replacedCount > 0) summary.push(`Replaced ${replacedCount} with earlier post`);
       if (blockedCount > 0) summary.push(`Blocked ${blockedCount} duplicate(s)`);
       if (skippedCount > 0) summary.push(`Skipped ${skippedCount}`);
+      if (state.bases.some(b => !isTh19(b))) summary.push("Check the below-TH19 list");
       showToast(summary.join(" · "));
     }
   } finally {
@@ -3703,7 +3791,7 @@ async function saveYoutubeBase() {
     if (images.length === 0) { showToast("Attach a screenshot for the new base(s) (or use the cover thumbnail)."); return; }
     const primary = baseLinks[0];
     const notes = document.getElementById("ytNotes").value.trim();
-    const thLevel = document.getElementById("ytTh").value.trim().toUpperCase() || extractTownHallFromLinkOrText(primary.url, notes);
+    const thLevel = extractTownHallFromLinkOrText(primary.url);
     const rawCreator = document.getElementById("ytCreator").value.trim();
     const creatorHandle = rawCreator ? (rawCreator.startsWith("@") ? rawCreator : `@${rawCreator}`) : "@youtube";
     const tags = document.getElementById("ytTags").value.split(",").map(s => s.trim()).filter(Boolean);
@@ -3743,7 +3831,7 @@ async function saveYoutubeBase() {
       showDuplicateBanner({ action: "partial_skipped", base: res.base, skipped: (res.skipped || []).concat(mine) });
       showToast(`Saved ${baseLinks.length} new base${baseLinks.length === 1 ? "" : "s"} · skipped ${dup.vaultDupes.length} duplicate${dup.vaultDupes.length === 1 ? "" : "s"}.`);
     } else {
-      showToast(`Saved ${thLevel} base from YouTube!`);
+      showToast(savedToastText(thLevel, "Saved TH19 base from YouTube!"));
     }
   } catch (err) {
     showToast("Save failed: " + err.message);
@@ -3784,7 +3872,7 @@ async function handleManualFormSubmit(e) {
     const caption = document.getElementById("manualCaption").value.trim();
     const baseLinks = extractLinkObjectsFromText(caption || rawLinkInput, finalUrls);
     const primary = baseLinks[0];
-    const thLevel = document.getElementById("manualTh").value.trim().toUpperCase() || extractTownHallFromLinkOrText(primary.url, caption);
+    const thLevel = extractTownHallFromLinkOrText(primary.url);
     const rawCreator = document.getElementById("manualCreator").value.trim();
     const creatorHandle = rawCreator ? (rawCreator.startsWith("@") ? rawCreator : `@${rawCreator}`) : "@manual";
     const tagsRaw = document.getElementById("manualTags").value.trim();
@@ -3825,7 +3913,7 @@ async function handleManualFormSubmit(e) {
             : "Earlier post replaced newer duplicate."
       );
     } else {
-      showToast(`Saved ${thLevel} base to Google Sheets & Drive!`);
+      showToast(savedToastText(thLevel, "Saved TH19 base to Google Sheets & Drive!"));
     }
   } catch (err) {
     showToast("Save failed: " + err.message);
@@ -3847,10 +3935,11 @@ function renderHeader() {
 }
 
 function renderKpis() {
-  const totalPosts = state.bases.length;
-  const totalLinks = state.bases.reduce((s, b) => s + ((b.baseLinks && b.baseLinks.length) || 1), 0);
-  const totalDefs  = state.bases.reduce((s, b) => s + ((b.defenseStats && b.defenseStats.totalDefenses) || 0), 0);
-  const totalEq    = state.bases.reduce((s, b) => s + (b.copies || 0), 0);
+  const shown = state.bases.filter(b => isTh19(b) && !state.hiddenIds.has(b.id));
+  const totalPosts = shown.length;
+  const totalLinks = shown.reduce((s, b) => s + ((b.baseLinks && b.baseLinks.length) || 1), 0);
+  const totalDefs  = shown.reduce((s, b) => s + ((b.defenseStats && b.defenseStats.totalDefenses) || 0), 0);
+  const totalEq    = shown.reduce((s, b) => s + (b.copies || 0), 0);
 
   document.getElementById("kpiTotalBases").textContent = totalPosts;
   document.getElementById("kpiTotalLinksSub").textContent = `${totalLinks} total layout link${totalLinks === 1 ? "" : "s"}`;
@@ -3867,21 +3956,26 @@ function renderInsightsPanel() {
   btn.setAttribute("aria-expanded", String(state.insightsOpen));
 
   const killersEl = document.getElementById("defenseKillersList");
-  const killers = (state.defenseKillers || []).slice(0, 5);
-  killersEl.innerHTML = killers.length
-    ? killers.map((k, i) => `
-        <div class="insight-row">
-          <div class="insight-row-left">
+  const threats = (state.metaThreats || []).slice(0, 5);
+  killersEl.innerHTML = threats.length
+    ? threats.map((t, i) => {
+        const clan = t.attacks > 0 ? `Clan: ${t.triples}/${t.attacks} tripled (${t.tripleRate}%)` : "Not seen on us yet";
+        const world = t.globalUsage !== null && t.globalUsage !== undefined ? `Top 100: ${t.globalUsage}% pick, ${t.globalTripleRate}% 3★` : "";
+        return `
+        <div class="insight-row" style="align-items:flex-start;">
+          <div class="insight-row-left" style="align-items:flex-start;">
             <span class="insight-rank" style="background:var(--red-bg);color:var(--red);">${i + 1}</span>
-            <span class="insight-name">${escHtml(k.name)}</span>
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                ${(t.troops || []).slice(0, 3).map(n => unitIcon(troopPath(n), n, "", "sm")).join("")}
+                <span class="insight-name">${escHtml(t.name)}</span>
+              </div>
+              <div style="font-size:10px;color:var(--text-muted);margin-top:3px;">${escHtml([clan, world].filter(Boolean).join(" · "))}</div>
+            </div>
           </div>
-          <div class="insight-right mono">
-            <span style="color:var(--red);font-weight:700;">${k.triples} 3★</span>
-            <span class="mini-badge">${k.appearanceRate}%</span>
-          </div>
-        </div>
-      `).join("")
-    : `<div style="font-size:12px;color:var(--text-muted);">No Ranked 3★ enemy defenses logged yet.</div>`;
+        </div>`;
+      }).join("")
+    : `<div style="font-size:12px;color:var(--text-muted);">No threat data yet. Sync after redeploying the script.</div>`;
 
   const buildersEl = document.getElementById("topBuildersList");
   const builders = (state.topBuilders || []).slice(0, 5);
@@ -3897,7 +3991,7 @@ function renderInsightsPanel() {
             </div>
             <div class="insight-right mono">
               ${hasDefs
-                ? `<span class="mini-badge ${getStarBadgeClass(b.avgStarsAllowed)}">${b.avgStarsAllowed.toFixed(2)}★ (${b.totalDefenses})</span>${getBuilderDeltaBadge(b)}`
+                ? `<span class="mini-badge ds" title="Defense rating (50 = expected)">${b.defenseRating}</span><span class="mini-badge ${getStarBadgeClass(b.avgStarsAllowed)}">${b.avgStarsAllowed.toFixed(2)}★ (${b.totalDefenses})</span>`
                 : `<span class="mini-badge out">No defs</span>`}
               <span style="color:var(--text-muted);">❤️${formatCompactNum(b.totalLikes)}</span>
             </div>
@@ -3907,32 +4001,108 @@ function renderInsightsPanel() {
     : `<div style="font-size:12px;color:var(--text-muted);">Add bases to rank vault builders.</div>`;
 }
 
+function isTh19(b) { return parseThNumber(b.thLevel) >= 19; }
+
+function savedToastText(thLevel, okText) {
+  return parseThNumber(thLevel) >= 19 ? okText : `Saved as ${thLevel} (from the link). Relabel it in the below-TH19 list if wrong.`;
+}
+
+function getPostPlatform(b) {
+  const url = String(b.postUrl || "").toLowerCase();
+  if (/(youtube\.com|youtu\.be)/.test(url)) return "youtube";
+  if (/(x\.com|twitter\.com|fxtwitter|vxtwitter|fixupx)\//.test(url)) return "x";
+  return "";
+}
+
+function matchesVaultFilter(b, key) {
+  const hasTag = t => (b.tags || []).some(x => String(x).toLowerCase() === t);
+  if (key === "youtube") return hasTag("youtube") || getPostPlatform(b) === "youtube";
+  if (key === "autox") return hasTag("auto-x");
+  if (key === "favorites") return b.favorite;
+  return true;
+}
+
+// Visible set for a filter: TH19 only; hidden bases appear only under "Hidden"
+function basesForFilter(key) {
+  return state.bases.filter(b => {
+    if (!isTh19(b)) return false;
+    if (key === "hidden") return state.hiddenIds.has(b.id);
+    return !state.hiddenIds.has(b.id) && matchesVaultFilter(b, key);
+  });
+}
+
+/* Builder popularity: average likes per post, ranked only against builders on the same platform.
+   Averages with few posts are pulled toward the platform average so one viral post can't top the list. */
+function computeSocialRatings(bases) {
+  const out = { x: {}, youtube: {} };
+  const seenPosts = new Set();
+  const raw = { x: {}, youtube: {} };
+  bases.forEach(b => {
+    const p = getPostPlatform(b);
+    const likes = Number(b.likes) || 0;
+    if (!p || likes <= 0 || seenPosts.has(b.postUrl)) return;
+    seenPosts.add(b.postUrl);
+    const h = normalizeHandleKey(b.creatorHandle);
+    if (!h || h === "@unknown" || h === "@youtube" || h === "@manual") return;
+    (raw[p][h] = raw[p][h] || []).push(likes);
+  });
+  Object.keys(raw).forEach(p => {
+    const handles = Object.keys(raw[p]);
+    if (!handles.length) return;
+    const all = handles.reduce((acc, h) => acc.concat(raw[p][h]), []);
+    const platformAvg = all.reduce((a, c) => a + c, 0) / all.length;
+    const rows = handles.map(h => {
+      const list = raw[p][h];
+      const sum = list.reduce((a, c) => a + c, 0);
+      return { h, posts: list.length, avg: sum / list.length, adj: (sum + 2 * platformAvg) / (list.length + 2) };
+    });
+    const adjusted = rows.map(r => r.adj);
+    rows.forEach(r => {
+      out[p][r.h] = { rating: percentileOf(r.adj, adjusted), avg: Math.round(r.avg), posts: r.posts, builders: rows.length };
+    });
+    out[p].__likes = all;
+  });
+  return out;
+}
+
+function percentileOf(value, list) {
+  if (list.length < 2) return 50;
+  const below = list.filter(v => v < value).length;
+  const equal = list.filter(v => v === value).length;
+  return Math.round(((below + (equal - 1) / 2) / (list.length - 1)) * 100);
+}
+
+function getBuilderRating(b) {
+  const p = getPostPlatform(b);
+  return p ? (state.socialRatings[p][normalizeHandleKey(b.creatorHandle)] || null) : null;
+}
+
+// Trending = (60% builder rating + 40% this post's likes vs same platform) x freshness (halves every 14 days)
+function trendingScore(b) {
+  const p = getPostPlatform(b);
+  const builder = getBuilderRating(b);
+  const likes = Number(b.likes) || 0;
+  const postPct = p && likes > 0 ? percentileOf(likes, state.socialRatings[p].__likes || []) : 0;
+  const strength = 0.6 * (builder ? builder.rating : 25) + 0.4 * postPct;
+  const ageDays = Math.max(0, (Date.now() - (b.postTimestamp || b.createdAt || Date.now())) / 86400000);
+  return (strength + 1) * Math.pow(0.5, ageDays / 14);
+}
+
 function renderFilterChips() {
-  const thSet = new Set(STANDARD_THS);
-  state.bases.forEach(b => { if (b.thLevel) thSet.add(b.thLevel.toUpperCase()); });
-
-  document.getElementById("thFilterRow").innerHTML = Array.from(thSet).map(th => {
-    const cnt = th === "All"
-      ? state.bases.length
-      : state.bases.filter(b => b.thLevel.toUpperCase() === th).length;
-    const active = state.selectedTh === th;
+  document.getElementById("catFilterRow").innerHTML = VAULT_FILTERS.map(f => {
+    const active = state.selectedFilter === f.key;
     return `
-      <button type="button" class="chip ${active ? "active" : ""}" onclick="setThFilter('${escHtml(th)}')">
-        <span>${escHtml(th)}</span>
-        <span class="chip-count">${cnt}</span>
+      <button type="button" class="chip ${active ? "active" : ""}" aria-pressed="${active}" onclick="setVaultFilter('${f.key}')">
+        <span>${escHtml(f.label)}</span>
+        <span class="chip-count">${basesForFilter(f.key).length}</span>
       </button>
     `;
   }).join("");
 
-  document.getElementById("catFilterRow").innerHTML = STANDARD_CATS.map(cat => {
-    const active = state.selectedCategory === cat;
-    const extra = cat === "Favorites" ? ` (${state.bases.filter(b => b.favorite).length})` : "";
-    return `
-      <button type="button" class="chip ${active ? "active" : ""}" onclick="setCatFilter('${escHtml(cat)}')">
-        ${cat === "Favorites" ? "★ " : ""}${escHtml(cat)}${extra}
-      </button>
-    `;
-  }).join("");
+  const lower = state.bases.filter(b => !isTh19(b)).length;
+  const reviewBtn = document.getElementById("thReviewBtn");
+  reviewBtn.style.display = lower ? "block" : "none";
+  reviewBtn.textContent = `⚠️ ${lower} base${lower === 1 ? "" : "s"} labeled below TH19 · Review`;
 
   const creatorRow = document.getElementById("activeCreatorRow");
   if (state.selectedCreator) {
@@ -3945,19 +4115,13 @@ function renderFilterChips() {
 
 function getFilteredAndSortedBases() {
   const q = state.searchQuery.trim().toLowerCase();
-  const list = state.bases.filter(base => {
-    if (state.selectedTh !== "All" && base.thLevel.toUpperCase() !== state.selectedTh.toUpperCase()) return false;
+  state.socialRatings = computeSocialRatings(state.bases);
+  const list = basesForFilter(state.selectedFilter).filter(base => {
     if (state.selectedCreator && normalizeHandleKey(base.creatorHandle) !== normalizeHandleKey(state.selectedCreator)) return false;
-    if (state.selectedCategory === "Favorites") {
-      if (!base.favorite) return false;
-    } else if (state.selectedCategory !== "All") {
-      const hasTag = (base.tags || []).some(t => t.toLowerCase() === state.selectedCategory.toLowerCase());
-      if (!hasTag) return false;
-    }
     if (q) {
       const runnerText = (base.defenseStats.activePlayers || []).map(p => `${p.name} ${p.tag}`).join(" ");
       const linkLabels = (base.baseLinks || []).map(l => l.label).join(" ");
-      const hay = [base.thLevel, base.creatorHandle, base.ccTroops, ...(base.tags || []), base.notes, runnerText, linkLabels].join(" ").toLowerCase();
+      const hay = [base.creatorHandle, base.ccTroops, ...(base.tags || []), base.notes, runnerText, linkLabels].join(" ").toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -3965,33 +4129,248 @@ function getFilteredAndSortedBases() {
 
   return list.sort((a, b) => {
     if (state.sortBy === "best_defense") {
-      const aDefs = a.defenseStats.totalDefenses || 0;
-      const bDefs = b.defenseStats.totalDefenses || 0;
-      if ((aDefs > 0) !== (bDefs > 0)) return aDefs > 0 ? -1 : 1;
-      if (aDefs > 0 && bDefs > 0) {
-        const aDelta = a.defenseStats.adjustedStarsDelta;
-        const bDelta = b.defenseStats.adjustedStarsDelta;
-        const aHasDelta = aDelta !== null && aDelta !== undefined;
-        const bHasDelta = bDelta !== null && bDelta !== undefined;
-        if (aHasDelta !== bHasDelta) return aHasDelta ? -1 : 1;
-        if (aHasDelta && bHasDelta && aDelta !== bDelta) return aDelta - bDelta;
-        if (a.defenseStats.avgStarsAllowed !== b.defenseStats.avgStarsAllowed) {
-          return a.defenseStats.avgStarsAllowed - b.defenseStats.avgStarsAllowed;
-        }
-        return a.defenseStats.avgDestruction - b.defenseStats.avgDestruction;
-      }
-      return (b.likes || 0) - (a.likes || 0);
+      const ar = a.defenseStats.totalDefenses > 0 ? a.defenseStats.defenseRating : null;
+      const br = b.defenseStats.totalDefenses > 0 ? b.defenseStats.defenseRating : null;
+      if ((ar !== null) !== (br !== null)) return ar !== null ? -1 : 1;
+      if (ar !== null && ar !== br) return br - ar;
+      if (ar !== null) return b.defenseStats.totalDefenses - a.defenseStats.totalDefenses;
+      return trendingScore(b) - trendingScore(a);
     }
     if (state.sortBy === "most_likes") return (b.likes || 0) - (a.likes || 0);
     if (state.sortBy === "newest_post") return (b.postTimestamp || 0) - (a.postTimestamp || 0);
     if (state.sortBy === "most_copied") return (b.copies || 0) - (a.copies || 0);
-    // Trending (time-weighted likes)
-    const score = x => {
-      const ageDays = Math.max(0.25, (Date.now() - (x.postTimestamp || x.createdAt || Date.now())) / 86400000);
-      return ((x.likes || 0) + 1) / Math.pow(ageDays + 1.5, 0.65);
-    };
-    return score(b) - score(a);
+    return trendingScore(b) - trendingScore(a);
   });
+}
+
+/* ============================================================
+   ICONS, CLAN CASTLE PARSING & DEFENSE LOADOUTS
+============================================================ */
+function unitSlug(name) {
+  return String(name || "").toLowerCase().replace(/[^a-z0-9\s_-]/g, "").trim().replace(/[\s-]+/g, "_");
+}
+function troopPath(name) { return `troops/${unitSlug(name)}/icon.webp`; }
+
+function unitIcon(path, name, count, size) {
+  return `<span class="u-ico ${size || ""}" title="${escHtml((count ? count + "× " : "") + name)}">
+    <img src="${UNIT_ICON_BASE_URL}/${path}" data-path="${path}" alt="${escHtml(name)}" loading="lazy" onerror="unitIconFail(this)">
+    ${count ? `<span class="u-count">${escHtml(String(count))}</span>` : ""}
+  </span>`;
+}
+
+// Try the public asset repo once, then fall back to a two-letter badge
+function unitIconFail(img) {
+  if (!img.dataset.retried) {
+    img.dataset.retried = "1";
+    img.src = `${UNIT_ICON_FALLBACK_URL}/${img.dataset.path}`;
+    return;
+  }
+  const box = document.createElement("span");
+  box.className = "u-mono";
+  box.textContent = img.alt.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase() || "?";
+  img.replaceWith(box);
+}
+
+// alias -> [display name, type]. Longest alias wins.
+const CC_UNITS = (() => {
+  const map = {};
+  const add = (name, type, aliases) => [name.toLowerCase(), ...aliases].forEach(a => { map[a] = [name, type]; });
+  const t = (name, ...al) => add(name, "troop", al);
+  t("Ice Golem", "ig", "ice", "ice gol", "icegolem"); t("Headhunter", "hh", "head hunter"); t("Furnace");
+  t("Witch"); t("Ruin Witch"); t("Archer", "arch"); t("Barbarian", "barb"); t("Goblin", "gob"); t("Sneaky Goblin", "sneaky gob", "sneaky");
+  t("Wizard", "wiz"); t("Super Wizard", "super wiz", "swiz"); t("Ice Wizard"); t("Lava Hound", "lava", "hound", "lh"); t("Ice Hound");
+  t("Balloon", "loon"); t("Rocket Balloon", "rocket loon"); t("Dragon", "drag"); t("Baby Dragon", "baby drag", "bd");
+  t("Electro Dragon", "e drag", "edrag"); t("Dragon Rider"); t("Inferno Dragon"); t("Super Dragon");
+  t("Valkyrie", "valk", "valky"); t("Super Valkyrie", "super valk"); t("Minion"); t("Super Minion", "sminion", "super min");
+  t("Electro Titan", "titan", "etitan"); t("Yeti"); t("Super Yeti"); t("Druid"); t("Bowler"); t("Super Bowler"); t("Golem");
+  t("PEKKA", "p.e.k.k.a"); t("Hog Rider", "hog"); t("Miner"); t("Giant"); t("Super Giant"); t("Wall Breaker", "wb");
+  t("Super Wall Breaker"); t("Super Barbarian", "super barb"); t("Super Archer"); t("Super Witch"); t("Healer");
+  t("Apprentice Warden", "apprentice", "app warden"); t("Root Rider"); t("Thrower"); t("Meteor Golem"); t("Ice Minion");
+  t("Skeleton Barrel"); t("Super Hog Rider", "super hog"); t("Super Miner");
+  ["Wall Wrecker", "Battle Blimp", "Stone Slammer", "Siege Barracks", "Log Launcher", "Flame Flinger", "Battle Drill", "Troop Launcher"].forEach(n => t(n));
+  ["Rage", "Poison", "Freeze", "Healing", "Jump", "Haste", "Invisibility", "Lightning", "Earthquake", "Clone", "Skeleton", "Bat", "Overgrowth", "Recall", "Revive", "Totem", "Ice Block"]
+    .forEach(n => add(n + " Spell", "spell", ["Rage", "Poison", "Freeze", "Haste", "Invisibility", "Earthquake"].includes(n) ? [n.toLowerCase()] : []));
+  add("Invisibility Spell", "spell", ["invis"]);
+  return map;
+})();
+
+function lookupCcUnit(text) {
+  const clean = text.toLowerCase().replace(/[^a-z.\s]/g, " ").replace(/\s+/g, " ").trim().replace(/\.$/, "");
+  const forms = [clean, clean.replace(/ies$/, "y"), clean.replace(/es$/, ""), clean.replace(/s$/, "")];
+  const hit = forms.find(f => Object.prototype.hasOwnProperty.call(CC_UNITS, f));
+  return hit ? CC_UNITS[hit] : null;
+}
+
+// "Base I: 2 IG, 1 Furnace | Base II: ..." -> [{ label, items: [{count, name, type, raw}] }]
+function parseCcBlocks(ccText) {
+  return String(ccText || "").split("|").map(block => {
+    const m = block.match(/^\s*(base\s*[ivx\d]+)\s*:(.*)$/i);
+    const label = m ? m[1] : "";
+    const body = (m ? m[2] : block).replace(/(\d+)\s*[x×](?![a-z]{0,1}\b)/gi, "$1 ");
+    const parts = body.split(/[,+&\/;]|\band\b|(?=\b\d+\s*[x×]?\s*[a-z])/i).map(x => x.trim()).filter(Boolean);
+    const items = parts.map(raw => {
+      const pm = raw.match(/^(\d+)?\s*(?:[x×]\s+)?(.*?)(?:\s*[x×]\s*(\d+))?$/i);
+      const count = Number(pm[1] || pm[3]) || 1;
+      const unit = lookupCcUnit(pm[2]);
+      return unit ? { count, name: unit[0], type: unit[1], raw } : { count, name: "", type: "", raw };
+    }).filter(i => i.name || /[a-z]/i.test(i.raw));
+    return { label, items };
+  }).filter(b => b.items.length);
+}
+
+// Recognized units become icons; anything unrecognized stays as text so nothing is lost
+function ccIconsHtml(ccText) {
+  return parseCcBlocks(ccText).map(block => `
+    ${block.label ? `<span class="cc-label">${escHtml(block.label)}</span>` : ""}
+    ${block.items.map(i => {
+      if (!i.name) return `<span>${escHtml(i.raw)}</span>`;
+      const path = i.type === "spell" ? `spells/${unitSlug(i.name)}.webp` : troopPath(i.name);
+      return unitIcon(path, i.name, i.count, "");
+    }).join("")}
+  `).join("");
+}
+
+function copyBaseCc(baseId) {
+  const b = state.bases.find(x => x.id === baseId);
+  if (b) copyCc(b.ccTroops);
+}
+
+function loadoutKey(link) { return link.canonicalId || link.url; }
+
+function activeLinkIndex(b) {
+  const idx = state.carouselIndexByBase[b.id] || 0;
+  return editSlidesAligned(b) ? Math.min(idx, b.baseLinks.length - 1) : 0;
+}
+
+// One row for single bases and for packs whose slides match their links; otherwise one row per link
+function loadoutRowsHtml(b) {
+  const links = b.baseLinks || [];
+  const indexes = (links.length <= 1 || editSlidesAligned(b)) ? [activeLinkIndex(b)] : links.map((_, i) => i);
+  return indexes.map(i => {
+    const link = links[i];
+    if (!link) return "";
+    const lo = (b.loadouts || {})[loadoutKey(link)] || {};
+    const towers = (lo.towers || []).map(k => SPELL_TOWER_OPTIONS.find(o => o.key === k)).filter(Boolean);
+    const guard = GUARDIAN_OPTIONS.find(o => o.key === lo.guardian);
+    const name = links.length > 1 ? link.label : "";
+    const set = towers.length || guard;
+    return `
+      <button type="button" class="loadout-row ${set ? "set" : ""}" onclick="openLoadoutModal('${escHtml(b.id)}', ${i})" title="Edit spell towers and guardian">
+        ${set ? `
+          <span class="cc-label">TOWERS</span>
+          ${towers.map(o => unitIcon(o.path, o.label + " Spell Tower", "", "")).join("") || "—"}
+          <span class="loadout-sep"></span>
+          <span class="cc-label">GUARDIAN</span>
+          ${guard ? unitIcon(guard.path, guard.label, "", "") : "—"}
+        ` : `＋ Mark spell towers &amp; guardian`}
+        ${name ? `<span class="loadout-name">${escHtml(name)}</span>` : ""}
+      </button>`;
+  }).join("");
+}
+
+function openLoadoutModal(baseId, linkIdx) {
+  const b = state.bases.find(x => x.id === baseId);
+  if (!b || !b.baseLinks[linkIdx]) return;
+  const lo = (b.loadouts || {})[loadoutKey(b.baseLinks[linkIdx])] || {};
+  const towers = lo.towers || [];
+  state.loadoutDraft = { baseId, linkIdx, towers: [towers[0] || "", towers[1] || ""], guardian: lo.guardian || "" };
+  renderLoadoutModal();
+  document.getElementById("loadoutModal").classList.add("open");
+}
+
+function renderLoadoutModal() {
+  const d = state.loadoutDraft;
+  const b = state.bases.find(x => x.id === d.baseId);
+  const row = (options, selected, handler) => `<div class="pick-row">${options.map(o => `
+    <button type="button" class="pick-btn ${selected === o.key ? "on" : ""}" aria-pressed="${selected === o.key}" onclick="${handler}'${o.key}')">
+      ${unitIcon(o.path, o.label, "", "")}<span>${o.label}</span>
+    </button>`).join("")}</div>`;
+  document.getElementById("loadoutBody").innerHTML = `
+    ${b.baseLinks.length > 1 ? `<div class="field-label">${escHtml(b.baseLinks[d.linkIdx].label)}</div>` : ""}
+    <div><div class="field-label">Spell Tower 1</div>${row(SPELL_TOWER_OPTIONS, d.towers[0], "pickTower(0,")}</div>
+    <div><div class="field-label">Spell Tower 2</div>${row(SPELL_TOWER_OPTIONS, d.towers[1], "pickTower(1,")}</div>
+    <div><div class="field-label">Guardian</div>${row(GUARDIAN_OPTIONS, d.guardian, "pickGuardian(")}</div>
+  `;
+}
+
+function pickTower(slot, key) {
+  const d = state.loadoutDraft;
+  d.towers[slot] = d.towers[slot] === key ? "" : key;
+  renderLoadoutModal();
+}
+function pickGuardian(key) {
+  const d = state.loadoutDraft;
+  d.guardian = d.guardian === key ? "" : key;
+  renderLoadoutModal();
+}
+
+async function saveLoadout() {
+  const d = state.loadoutDraft;
+  const b = d && state.bases.find(x => x.id === d.baseId);
+  if (!b) return;
+  const key = loadoutKey(b.baseLinks[d.linkIdx]);
+  const patch = { key, towers: d.towers.filter(Boolean), guardian: d.guardian };
+  const btn = document.getElementById("btnSaveLoadout");
+  btn.disabled = true;
+  btn.textContent = "Saving...";
+  try {
+    const updated = await updateBaseOnBackend(b.id, { loadoutPatch: patch });
+    if ((patch.towers.length || patch.guardian) && !updated.loadouts[key]) throw new Error("Redeploy the updated Apps Script first.");
+    closeModal("loadoutModal");
+    renderAll();
+    showToast("Loadout saved.");
+  } catch (err) {
+    showToast("Save failed: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Save Loadout";
+  }
+}
+
+/* ============================================================
+   HIDE BASES & TH19 REVIEW
+============================================================ */
+function toggleHidden(baseId) {
+  const hide = !state.hiddenIds.has(baseId);
+  if (hide) state.hiddenIds.add(baseId);
+  else state.hiddenIds.delete(baseId);
+  try { localStorage.setItem(STORAGE_KEYS.HIDDEN, JSON.stringify(Array.from(state.hiddenIds))); } catch (_) {}
+  renderAll();
+  showToast(hide ? "Hidden on this device. Find it under the Hidden filter." : "Base is visible again.");
+}
+
+function openThReview() {
+  renderThReview();
+  document.getElementById("thReviewModal").classList.add("open");
+}
+
+function renderThReview() {
+  const list = state.bases.filter(b => !isTh19(b));
+  document.getElementById("thReviewBody").innerHTML = list.length ? list.map(b => `
+    <div class="review-row">
+      <a href="${escHtml(b.imageUrl)}" target="_blank" rel="noopener noreferrer"><img src="${escHtml(b.imageUrl)}" alt="Base screenshot" loading="lazy"></a>
+      <div>
+        <strong>${escHtml(b.thLevel)}</strong> · ${escHtml(formatCreator(b.creatorHandle))}
+        <div style="color:var(--text-muted);">${escHtml(formatExactDate(b.postTimestamp))}</div>
+        <a class="ext-link" href="${escHtml(b.baseLink)}" target="_blank" rel="noopener noreferrer">Check in game ↗</a>
+      </div>
+      <button type="button" class="action-btn" onclick="markAsTh19('${escHtml(b.id)}', this)">Mark TH19</button>
+    </div>`).join("") : `<div style="font-size:13px;color:var(--text-muted);">Nothing left to review.</div>`;
+}
+
+async function markAsTh19(baseId, btn) {
+  btn.disabled = true;
+  btn.textContent = "Saving...";
+  try {
+    await updateBaseOnBackend(baseId, { thLevel: "TH19" });
+    renderAll();
+    renderThReview();
+    showToast("Relabeled to TH19.");
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = "Mark TH19";
+    showToast("Update failed: " + err.message);
+  }
 }
 
 function buildDefenseStripHtml(base) {
@@ -4039,6 +4418,7 @@ function buildDefenseStripHtml(base) {
     const topBreaker = ds.topKillers && ds.topKillers[0];
     metricsHtml = `
       <div class="metrics-row">
+        ${ds.defenseRating !== null ? `<span class="mini-badge ds" title="50 = what these attackers and this league would normally get. Higher is better.${ds.attackerMatched ? ` ${ds.attackerMatched} of ${ds.totalDefenses} hits compared with the attacker's own average.` : ""}">Rating ${ds.defenseRating}${ds.ratingConfidence === "low" ? " · early" : ""}</span>` : ""}
         <span class="mini-badge ${getStarBadgeClass(ds.avgStarsAllowed)}">${ds.avgStarsAllowed.toFixed(2)}★ avg</span>
         ${getAdjustedDeltaBadge(ds)}
         <span class="mini-badge">${ds.avgDestruction.toFixed(1)}% dest</span>
@@ -4065,12 +4445,12 @@ function renderGallery() {
     grid.innerHTML = `
       <div class="panel" style="grid-column:1/-1;text-align:center;padding:28px 16px;">
         <div style="font-size:15px;font-weight:800;margin-bottom:6px;">
-          ${state.bases.length === 0 ? "Base Vault is Empty" : "No Matching Bases"}
+          ${state.bases.length === 0 ? "Base Vault is Empty" : "No Matching TH19 Bases"}
         </div>
         <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">
           ${state.bases.length === 0
             ? "Tap + Add Base to import a Clash of Clans post from X or upload a screenshot."
-            : "Try clearing your search or switching TH / Category chips."}
+            : "Try clearing your search or filter."}
         </div>
         <button type="button" class="add-base-btn" onclick="${state.bases.length === 0 ? "openAddBaseModal('x')" : "resetAllFilters()"}">
           ${state.bases.length === 0 ? "+ Add First Base" : "Reset Filters"}
@@ -4112,6 +4492,7 @@ function renderGallery() {
             <button type="button" class="media-icon-btn ${base.favorite ? "fav-active" : ""}" title="Favorite" onclick="toggleFavorite('${escHtml(base.id)}')">
               ${base.favorite ? "★" : "☆"}
             </button>
+            <button type="button" class="media-icon-btn" title="${state.hiddenIds.has(base.id) ? "Unhide" : "Hide"}" aria-label="${state.hiddenIds.has(base.id) ? "Unhide base" : "Hide base"}" onclick="toggleHidden('${escHtml(base.id)}')">${state.hiddenIds.has(base.id) ? "👁️" : "🙈"}</button>
             <button type="button" class="media-icon-btn" title="Fullscreen Inspect" onclick="openLightbox('${escHtml(base.id)}')">⤢</button>
           </div>
 
@@ -4139,7 +4520,8 @@ function renderGallery() {
           <div class="card-meta-row">
             <div class="creator-wrap">
               <button type="button" class="creator-btn" onclick="toggleCreatorFilter('${escHtml(creator)}')">${escHtml(creator)}</button>
-              ${base.postUrl ? `<a class="ext-link" href="${escHtml(base.postUrl)}" target="_blank" rel="noopener noreferrer" title="Open original X post">↗</a>` : ""}
+              ${base.postUrl ? `<a class="ext-link" href="${escHtml(base.postUrl)}" target="_blank" rel="noopener noreferrer" title="Open original post">↗</a>` : ""}
+              ${getBuilderRating(base) ? `<span class="mini-badge purp" title="Averages ${getBuilderRating(base).avg} likes over ${getBuilderRating(base).posts} saved post(s). Ranked against ${getBuilderRating(base).builders} ${getPostPlatform(base) === "x" ? "X" : "YouTube"} builders.">${getPostPlatform(base) === "x" ? "X" : "YT"} ${getBuilderRating(base).rating}</span>` : ""}
             </div>
             <span class="date-meta">${escHtml(formatExactDate(base.postTimestamp))} · ${escHtml(formatRelTime(base.postTimestamp))}</span>
           </div>
@@ -4157,9 +4539,10 @@ function renderGallery() {
           </div>
 
           ${base.notes ? `<div style="font-size:11px;color:var(--text-sec);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escHtml(base.notes)}</div>` : ""}
+          <div data-loadout-base="${escHtml(base.id)}" style="display:flex;flex-direction:column;gap:5px;">${loadoutRowsHtml(base)}</div>
           <div class="card-footer-row">
             ${base.ccTroops
-              ? `<button type="button" class="cc-btn" title="Copy CC request" onclick="copyCc('${escHtml(base.ccTroops)}')">🛡️ ${escHtml(base.ccTroops)}</button>`
+              ? `<button type="button" class="cc-icons" title="${escHtml(base.ccTroops)} (tap to copy)" onclick="copyBaseCc('${escHtml(base.id)}')"><span class="cc-label">CC</span>${ccIconsHtml(base.ccTroops)}</button>`
               : `<span style="font-size:11px;color:var(--text-muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">No CC specified</span>`}
             <div class="card-actions">
               <span class="mono" style="font-size:11px;color:var(--text-muted);margin-right:2px;" title="Times equipped">✓${base.copies || 0}</span>
@@ -4226,6 +4609,9 @@ function updateCarouselIndicators(baseId, idx, total) {
   }
   const counter = document.querySelector(`.carousel-counter[data-counter-base="${CSS.escape(baseId)}"]`);
   if (counter) counter.textContent = `${idx + 1} / ${total}`;
+  const base = state.bases.find(b => b.id === baseId);
+  const lo = document.querySelector(`[data-loadout-base="${CSS.escape(baseId)}"]`);
+  if (base && lo) lo.innerHTML = loadoutRowsHtml(base);
 }
 
 function stepCardCarousel(baseId, delta) {
@@ -4333,8 +4719,7 @@ function tryHandleDeepLink() {
   let card = findBaseCardEl(dl.baseId);
   if (!card) {
     // An active filter/search may be hiding it: reset and re-render the gallery
-    state.selectedTh = "All";
-    state.selectedCategory = "All";
+    state.selectedFilter = state.hiddenIds.has(dl.baseId) ? "hidden" : "";
     state.selectedCreator = "";
     state.searchQuery = "";
     const searchEl = document.getElementById("searchInput");
@@ -4378,16 +4763,14 @@ function resolveMissingDeepLink() {
 /* ============================================================
    CARD & MODAL INTERACTION HANDLERS
 ============================================================ */
-function setThFilter(th) { state.selectedTh = th; renderAll(); }
-function setCatFilter(cat) { state.selectedCategory = cat; renderAll(); }
+function setVaultFilter(key) { state.selectedFilter = state.selectedFilter === key ? "" : key; renderAll(); }
 function toggleCreatorFilter(handle) {
   state.selectedCreator = normalizeHandleKey(state.selectedCreator) === normalizeHandleKey(handle) ? "" : handle;
   renderAll();
 }
 function clearCreatorFilter() { state.selectedCreator = ""; renderAll(); }
 function resetAllFilters() {
-  state.selectedTh = "All";
-  state.selectedCategory = "All";
+  state.selectedFilter = "";
   state.selectedCreator = "";
   state.searchQuery = "";
   document.getElementById("searchInput").value = "";
@@ -4491,6 +4874,8 @@ function openEditModal(baseId) {
   const b = state.bases.find(x => x.id === baseId);
   if (!b) return;
   document.getElementById("editBaseId").value = b.id;
+  document.getElementById("editTh").innerHTML = Array.from(new Set(["TH19", b.thLevel]))
+    .map(th => `<option value="${escHtml(th)}">${escHtml(th)}</option>`).join("");
   document.getElementById("editTh").value = b.thLevel;
   document.getElementById("editCreator").value = b.creatorHandle;
   document.getElementById("editPostDate").value = toDatetimeLocalValue(b.postTimestamp);
@@ -4543,7 +4928,9 @@ function openLightbox(baseId) {
   document.getElementById("lbThBadge").textContent = b.thLevel;
   document.getElementById("lbCreator").textContent = formatCreator(b.creatorHandle);
   document.getElementById("lbDate").textContent = formatExactDate(b.postTimestamp);
-  document.getElementById("lbCcText").textContent = b.ccTroops || "None specified";
+  const lbCc = document.getElementById("lbCcText");
+  if (b.ccTroops) lbCc.innerHTML = `<span style="display:inline-flex;flex-wrap:wrap;gap:7px;align-items:center;vertical-align:middle;">${ccIconsHtml(b.ccTroops)}</span>`;
+  else lbCc.textContent = "None specified";
 
   const ds = normalizeDefenseStats(b.defenseStats);
   const lbAdjText = (ds.adjustedStarsDelta !== null ? ` · ${formatAdjustedDeltaText(ds.adjustedStarsDelta)} vs exp` : "")
