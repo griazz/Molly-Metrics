@@ -2,6 +2,8 @@ import fs from "node:fs";
 
 const APPS_SCRIPT_URL = (process.env.APPS_SCRIPT_URL || "").trim().replace(/^["']|["']$/g, "");
 const BATCH_MODE = (process.env.BATCH_MODE || "all").toLowerCase();
+const MAX_AGE_HOURS = Number(process.env.MAX_AGE_HOURS || 48);
+const CUTOFF_MS = Date.now() - MAX_AGE_HOURS * 60 * 60 * 1000;
 
 if (!APPS_SCRIPT_URL) {
   console.error("Missing APPS_SCRIPT_URL secret in GitHub repository settings.");
@@ -24,7 +26,7 @@ const BROWSER_HEADERS = {
 
 function getBuildersForRun(list) {
   if (BATCH_MODE === "all") {
-    console.log(`Running ALL ${list.length} builders.`);
+    console.log(`Running ALL ${list.length} builders (window: last ${MAX_AGE_HOURS}h).`);
     return list;
   }
   const batchIndex = ["0", "1", "2", "3"].includes(BATCH_MODE)
@@ -34,7 +36,7 @@ function getBuildersForRun(list) {
   const batchSize = Math.ceil(list.length / 4);
   const start = batchIndex * batchSize;
   const slice = list.slice(start, start + batchSize);
-  console.log(`Running Batch ${batchIndex + 1}/4 (${slice.length} of ${list.length} builders).`);
+  console.log(`Running Batch ${batchIndex + 1}/4 (${slice.length} of ${list.length} builders, window: last ${MAX_AGE_HOURS}h).`);
   return slice;
 }
 
@@ -69,7 +71,7 @@ function sortIdsNewestFirst(idSet) {
   });
 }
 
-// 1. Discover recent tweets + self-replies via X Syndication Timeline (with FxTwitter fallback)
+// 1. Discover recent tweets (< MAX_AGE_HOURS) + self-replies via X Syndication Timeline
 async function getRecentProfileData(handle) {
   const ids = new Set();
   const selfRepliesByParent = new Map();
@@ -85,14 +87,12 @@ async function getRecentProfileData(handle) {
 
       if (nextMatch) {
         const nextData = JSON.parse(nextMatch[1]);
-        const entries =
-          nextData?.props?.pageProps?.timeline?.entries || [];
+        const entries = nextData?.props?.pageProps?.timeline?.entries || [];
 
         const tweets = entries
           .map((e) => e?.content?.tweet)
           .filter((tw) => tw && typeof tw === "object");
 
-        // Track self-reply threads by the same author
         const inThreadOf = new Map();
         for (const tw of tweets) {
           const tid = String(tw.id_str || tw.id || "");
@@ -103,11 +103,13 @@ async function getRecentProfileData(handle) {
           if (parent && author === lowerHandle) {
             inThreadOf.set(tid, parent);
           } else if (!tw.retweeted_status) {
+            // Skip tweets older than MAX_AGE_HOURS before making per-tweet API calls
+            const createdMs = tw.created_at ? Date.parse(tw.created_at) : NaN;
+            if (!Number.isNaN(createdMs) && createdMs < CUTOFF_MS) continue;
             ids.add(tid);
           }
         }
 
-        // Attach reply tweets (including multi-reply self-threads) to their root tweet
         for (const tw of tweets) {
           const tid = String(tw.id_str || tw.id || "");
           if (!inThreadOf.has(tid)) continue;
@@ -122,8 +124,8 @@ async function getRecentProfileData(handle) {
         }
       }
 
-      // Fallback regex scan on the syndication HTML if __NEXT_DATA__ structure changes
-      if (ids.size === 0) {
+      // Fallback regex scan if __NEXT_DATA__ structure changes
+      if (ids.size === 0 && !nextMatch) {
         for (const m of html.matchAll(/(?:x\.com|twitter\.com)\/[^\/?#\s"'<>]+\/status\/(\d{15,22})/gi)) {
           ids.add(m[1]);
         }
@@ -131,26 +133,8 @@ async function getRecentProfileData(handle) {
     }
   } catch {}
 
-  // Secondary fallback: FxTwitter profile media endpoint
-  if (ids.size === 0) {
-    try {
-      const apiRes = await fetchWithRetry(
-        `https://api.fxtwitter.com/2/profile/${encodeURIComponent(handle)}/media`
-      );
-      if (apiRes && apiRes.ok) {
-        const rawStr = JSON.stringify(await apiRes.json());
-        for (const m of rawStr.matchAll(/"(?:id|rest_id|status_id)"\s*:\s*"(\d{15,22})"/g)) {
-          ids.add(m[1]);
-        }
-        for (const m of rawStr.matchAll(/\/status\/(\d{15,22})/g)) {
-          ids.add(m[1]);
-        }
-      }
-    } catch {}
-  }
-
   const sorted = sortIdsNewestFirst(ids);
-  console.log(`  @${handle}: found ${sorted.length} post(s)`);
+  console.log(`  @${handle}: ${sorted.length} recent post(s)`);
   return {
     statusIds: sorted.slice(0, 12),
     selfRepliesByParent
@@ -204,7 +188,6 @@ function extractCanonicalId(url) {
   }
 }
 
-// Strict validator: must be a Clash OpenLayout link whose decoded `id=` starts with the required TH (e.g. "TH19:")
 function isMatchingThLayoutUrl(rawUrl, targetTh) {
   let decoded = String(rawUrl || "").trim();
   try {
@@ -360,6 +343,13 @@ async function main() {
       const tweet = await fetchTweet(handle, id);
       if (!tweet) continue;
 
+      const postTs = tweet.created_timestamp
+        ? Number(tweet.created_timestamp) * 1000
+        : (tweet.created_at ? Date.parse(tweet.created_at) : Date.now());
+
+      // Status IDs are sorted newest-first, so stop once we reach posts older than MAX_AGE_HOURS
+      if (postTs < CUTOFF_MS) break;
+
       const images = (tweet.media?.photos || []).map((p) => p.url).filter(Boolean);
       const likes = Number(tweet.likes || 0);
       if (!images.length || likes < minLikes) {
@@ -392,9 +382,7 @@ async function main() {
           images,
           creatorHandle: `@${tweet.author?.screen_name || handle}`,
           postUrl: tweet.url || `https://x.com/${handle}/status/${id}`,
-          postTimestamp: tweet.created_timestamp
-            ? Number(tweet.created_timestamp) * 1000
-            : Date.now(),
+          postTimestamp: postTs,
           likes,
           ccTroops: extractCcTroops(combinedText),
           tags: extractTags(combinedText),
@@ -422,7 +410,7 @@ async function main() {
       else if (result.status === "duplicate_blocked") duplicates++;
     }
 
-    await sleep(1500);
+    await sleep(1000);
   }
 
   console.log(`Run complete. Saved: ${saved}, Duplicates blocked: ${duplicates}, Skipped: ${skipped}`);
