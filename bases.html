@@ -2364,7 +2364,7 @@ async function loadVaultAndRosterFromBackend(showSuccessToast = false) {
     }
 
     if (Array.isArray(data.bases)) {
-      state.bases = data.bases.map(normalizeBaseRecord);
+      state.bases = mergeRecentSaves(data.bases.map(normalizeBaseRecord));
       state.defenseKillers = Array.isArray(data.defenseKillers) ? data.defenseKillers : [];
       state.topBuilders = Array.isArray(data.topBuilders) ? data.topBuilders : [];
       state.metaThreats = Array.isArray(data.metaThreats) ? data.metaThreats : [];
@@ -2373,7 +2373,7 @@ async function loadVaultAndRosterFromBackend(showSuccessToast = false) {
       const bRes = await fetch(`${getWebAppUrl()}?action=getBases`);
       if (bRes.ok) {
         const bData = await bRes.json();
-        state.bases = Array.isArray(bData.bases) ? bData.bases.map(normalizeBaseRecord) : [];
+        state.bases = mergeRecentSaves(Array.isArray(bData.bases) ? bData.bases.map(normalizeBaseRecord) : []);
         state.defenseKillers = Array.isArray(bData.defenseKillers) ? bData.defenseKillers : [];
         state.topBuilders = Array.isArray(bData.topBuilders) ? bData.topBuilders : [];
         state.metaThreats = Array.isArray(bData.metaThreats) ? bData.metaThreats : [];
@@ -2395,6 +2395,19 @@ async function loadVaultAndRosterFromBackend(showSuccessToast = false) {
   } finally {
     setSyncing(false);
   }
+}
+
+// Bases saved in this tab stay visible even if a refresh briefly returns an older snapshot from the server cache
+const recentSaves = new Map();
+function rememberRecentSave(b) { recentSaves.set(String(b.id), { base: b, ts: Date.now() }); }
+function mergeRecentSaves(list) {
+  const have = new Set(list.map(b => String(b.id)));
+  recentSaves.forEach((v, id) => {
+    if (Date.now() - v.ts > 10 * 60 * 1000) { recentSaves.delete(id); return; }
+    if (have.has(id)) { recentSaves.delete(id); return; } // server caught up
+    list.unshift(v.base);
+  });
+  return list;
 }
 
 async function saveBaseToBackend(candidateBase) {
@@ -2424,6 +2437,7 @@ async function saveBaseToBackend(candidateBase) {
       const displaced = idx > -1 ? { ...state.bases[idx] } : null;
       if (idx > -1) state.bases[idx] = saved;
       else state.bases.unshift(saved);
+      rememberRecentSave(saved);
 
       saveLocalCache();
       if (removedBases.length && !res.replacedDuplicate) {
@@ -2483,6 +2497,7 @@ async function deleteBaseOnBackend(id) {
   setSyncing(true);
   try {
     await apiPost({ action: "deleteBase", id });
+    recentSaves.delete(String(id));
     state.bases = state.bases.filter(b => b.id !== id);
     state.favoriteIds.delete(id);
     saveFavorites();
