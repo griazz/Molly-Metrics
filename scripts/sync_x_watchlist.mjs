@@ -9,11 +9,18 @@ if (!APPS_SCRIPT_URL) {
 }
 
 const config = JSON.parse(fs.readFileSync("scripts/watchlist.json", "utf8"));
-const minLikes = Number(config.minLikes ?? 25);
+const minLikes = Number(config.minLikes ?? 10);
 const requiredTh = String(config.requiredTh || "TH19").toUpperCase();
 const allBuilders = Array.isArray(config.builders) ? config.builders : [];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const BROWSER_HEADERS = {
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+  Accept: "text/html,application/json;q=0.9,*/*;q=0.8",
+  "Accept-Language": "en-US,en;q=0.9"
+};
 
 function getBuildersForRun(list) {
   if (BATCH_MODE === "all") {
@@ -31,56 +38,160 @@ function getBuildersForRun(list) {
   return slice;
 }
 
-// 1. Discover recent media post IDs via FxTwitter API v2 + RSS feed
-async function getRecentStatusIds(handle) {
+async function fetchWithRetry(url, options = {}, retries = 2) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, {
+        ...options,
+        headers: { ...BROWSER_HEADERS, ...(options.headers || {}) }
+      });
+      if (res.status === 429 && attempt < retries) {
+        await sleep(3000 * (attempt + 1));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      if (attempt === retries) throw err;
+      await sleep(1500 * (attempt + 1));
+    }
+  }
+  return null;
+}
+
+function sortIdsNewestFirst(idSet) {
+  return Array.from(idSet).sort((a, b) => {
+    try {
+      const diff = BigInt(b) - BigInt(a);
+      return diff > 0n ? 1 : diff < 0n ? -1 : 0;
+    } catch {
+      return b.localeCompare(a);
+    }
+  });
+}
+
+// 1. Discover recent tweets + self-replies via X Syndication Timeline (with FxTwitter fallback)
+async function getRecentProfileData(handle) {
   const ids = new Set();
+  const selfRepliesByParent = new Map();
+  const lowerHandle = handle.toLowerCase();
 
   try {
-    const apiRes = await fetch(
-      `https://api.fxtwitter.com/2/profile/${encodeURIComponent(handle)}/media`
+    const synRes = await fetchWithRetry(
+      `https://syndication.twitter.com/srv/timeline-profile/screen-name/${encodeURIComponent(handle)}`
     );
-    if (apiRes.ok) {
-      const json = await apiRes.json();
-      const rawStr = JSON.stringify(json);
-      for (const m of rawStr.matchAll(/"(?:id|rest_id|status_id)"\s*:\s*"(\d{15,22})"/g)) {
-        ids.add(m[1]);
+    if (synRes && synRes.ok) {
+      const html = await synRes.text();
+      const nextMatch = html.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
+
+      if (nextMatch) {
+        const nextData = JSON.parse(nextMatch[1]);
+        const entries =
+          nextData?.props?.pageProps?.timeline?.entries || [];
+
+        const tweets = entries
+          .map((e) => e?.content?.tweet)
+          .filter((tw) => tw && typeof tw === "object");
+
+        // Track self-reply threads by the same author
+        const inThreadOf = new Map();
+        for (const tw of tweets) {
+          const tid = String(tw.id_str || tw.id || "");
+          const author = String(tw.user?.screen_name || "").toLowerCase();
+          const parent = String(tw.in_reply_to_status_id_str || tw.in_reply_to_status_id || "");
+
+          if (!tid) continue;
+          if (parent && author === lowerHandle) {
+            inThreadOf.set(tid, parent);
+          } else if (!tw.retweeted_status) {
+            ids.add(tid);
+          }
+        }
+
+        // Attach reply tweets (including multi-reply self-threads) to their root tweet
+        for (const tw of tweets) {
+          const tid = String(tw.id_str || tw.id || "");
+          if (!inThreadOf.has(tid)) continue;
+
+          let rootId = inThreadOf.get(tid);
+          let guard = 0;
+          while (inThreadOf.has(rootId) && guard++ < 10) {
+            rootId = inThreadOf.get(rootId);
+          }
+          if (!selfRepliesByParent.has(rootId)) selfRepliesByParent.set(rootId, []);
+          selfRepliesByParent.get(rootId).push(tw);
+        }
       }
-      for (const m of rawStr.matchAll(/\/status\/(\d{15,22})/g)) {
-        ids.add(m[1]);
+
+      // Fallback regex scan on the syndication HTML if __NEXT_DATA__ structure changes
+      if (ids.size === 0) {
+        for (const m of html.matchAll(/(?:x\.com|twitter\.com)\/[^\/?#\s"'<>]+\/status\/(\d{15,22})/gi)) {
+          ids.add(m[1]);
+        }
       }
     }
   } catch {}
 
+  // Secondary fallback: FxTwitter profile media endpoint
   if (ids.size === 0) {
     try {
-      const rssRes = await fetch(
-        `https://fxtwitter.com/${encodeURIComponent(handle)}/media.xml?count=15`
+      const apiRes = await fetchWithRetry(
+        `https://api.fxtwitter.com/2/profile/${encodeURIComponent(handle)}/media`
       );
-      if (rssRes.ok) {
-        const xml = await rssRes.text();
-        for (const m of xml.matchAll(/(?:x\.com|twitter\.com|fxtwitter\.com)\/[^\/?#\s"'<>]+\/status\/(\d+)/gi)) {
+      if (apiRes && apiRes.ok) {
+        const rawStr = JSON.stringify(await apiRes.json());
+        for (const m of rawStr.matchAll(/"(?:id|rest_id|status_id)"\s*:\s*"(\d{15,22})"/g)) {
+          ids.add(m[1]);
+        }
+        for (const m of rawStr.matchAll(/\/status\/(\d{15,22})/g)) {
           ids.add(m[1]);
         }
       }
     } catch {}
   }
 
-  console.log(`  @${handle}: found ${ids.size} media post(s)`);
-  return Array.from(ids).slice(0, 10);
+  const sorted = sortIdsNewestFirst(ids);
+  console.log(`  @${handle}: found ${sorted.length} post(s)`);
+  return {
+    statusIds: sorted.slice(0, 12),
+    selfRepliesByParent
+  };
 }
 
-// 2. Fetch full post data via fxtwitter
+// 2. Fetch full post data via FxTwitter (with VxTwitter fallback)
 async function fetchTweet(handle, statusId) {
   try {
-    const res = await fetch(
+    const res = await fetchWithRetry(
       `https://api.fxtwitter.com/${encodeURIComponent(handle)}/status/${encodeURIComponent(statusId)}`
     );
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data?.tweet || null;
-  } catch {
-    return null;
-  }
+    if (res && res.ok) {
+      const data = await res.json();
+      if (data?.tweet) return data.tweet;
+    }
+  } catch {}
+
+  try {
+    const vxRes = await fetchWithRetry(
+      `https://api.vxtwitter.com/${encodeURIComponent(handle)}/status/${encodeURIComponent(statusId)}`
+    );
+    if (vxRes && vxRes.ok) {
+      const vx = await vxRes.json();
+      if (vx && (vx.text !== undefined || vx.tweetID)) {
+        const photos = Array.isArray(vx.media_extended)
+          ? vx.media_extended.filter((m) => m.type === "image" && m.url).map((m) => ({ url: m.url }))
+          : (vx.mediaURLs || []).map((url) => ({ url }));
+        return {
+          text: vx.text || "",
+          likes: vx.likes || 0,
+          url: vx.tweetURL || `https://x.com/${handle}/status/${statusId}`,
+          created_timestamp: vx.date_epoch || null,
+          author: { screen_name: vx.user_screen_name || handle },
+          media: { photos }
+        };
+      }
+    }
+  } catch {}
+
+  return null;
 }
 
 function extractCanonicalId(url) {
@@ -108,11 +219,16 @@ function isMatchingThLayoutUrl(rawUrl, targetTh) {
 }
 
 function extractValidLayoutLinksFromTweet(tweet, targetTh) {
-  const chunks = [tweet.text || ""];
+  const chunks = [tweet.text || "", tweet.full_text || ""];
   for (const f of tweet.raw_text?.facets || []) {
     if (f.replacement) chunks.push(f.replacement);
     if (f.original?.startsWith("http")) chunks.push(f.original);
   }
+  for (const u of tweet.entities?.urls || []) {
+    if (u.expanded_url) chunks.push(u.expanded_url);
+    if (u.url) chunks.push(u.url);
+  }
+
   const rawMatches =
     chunks.join("\n").match(/https?:\/\/(?:www\.)?link\.clashofclans\.com\/[^\s<>"')\]\}]+/gi) || [];
 
@@ -135,38 +251,33 @@ function extractValidLayoutLinksFromTweet(tweet, targetTh) {
   return links;
 }
 
-// 3. Only check self-replies by the SAME builder handle (ignores comments from other users)
-async function fetchAuthorSelfReplyLinks(statusId, handle, targetTh) {
-  try {
-    const res = await fetch(`https://api.fxtwitter.com/2/thread/${encodeURIComponent(statusId)}`);
-    if (!res.ok) return [];
-    const data = await res.json();
-    const replies = Array.isArray(data?.replies)
-      ? data.replies
-      : Array.isArray(data?.thread)
-      ? data.thread
-      : [];
+// 3. Extract matching Clash links from self-replies captured in the builder's timeline
+function extractSelfReplyLinks(statusId, selfRepliesByParent, targetTh) {
+  const replies = selfRepliesByParent.get(String(statusId)) || [];
+  if (!replies.length) return { links: [], replyText: "" };
 
-    const lowerHandle = handle.toLowerCase();
-    const seen = new Set();
-    const links = [];
+  const seen = new Set();
+  const links = [];
+  const texts = [];
 
-    for (const item of replies) {
-      const tw = item?.tweet || item;
-      const author = String(tw?.author?.screen_name || "").toLowerCase();
-      if (author && author !== lowerHandle) continue;
-
-      for (const link of extractValidLayoutLinksFromTweet(tw, targetTh)) {
+  for (const tw of replies) {
+    const found = extractValidLayoutLinksFromTweet(tw, targetTh);
+    if (found.length) {
+      texts.push(tw.full_text || tw.text || "");
+      for (const link of found) {
         if (!seen.has(link.canonicalId)) {
           seen.add(link.canonicalId);
-          links.push({ ...link, id: `link_${links.length + 1}`, label: `Base #${links.length + 1}` });
+          links.push({
+            ...link,
+            id: `link_${links.length + 1}`,
+            label: `Base #${links.length + 1}`
+          });
         }
       }
     }
-    return links;
-  } catch {
-    return [];
   }
+
+  return { links, replyText: texts.join("\n") };
 }
 
 function extractCcTroops(text) {
@@ -243,7 +354,7 @@ async function main() {
     const handle = String(rawHandle).trim().replace(/^@/, "");
     if (!handle) continue;
 
-    const statusIds = await getRecentStatusIds(handle);
+    const { statusIds, selfRepliesByParent } = await getRecentProfileData(handle);
 
     for (const id of statusIds) {
       const tweet = await fetchTweet(handle, id);
@@ -257,8 +368,11 @@ async function main() {
       }
 
       let baseLinks = extractValidLayoutLinksFromTweet(tweet, requiredTh);
+      let replyText = "";
       if (baseLinks.length === 0) {
-        baseLinks = await fetchAuthorSelfReplyLinks(id, handle, requiredTh);
+        const fromReplies = extractSelfReplyLinks(id, selfRepliesByParent, requiredTh);
+        baseLinks = fromReplies.links;
+        replyText = fromReplies.replyText;
       }
 
       if (!baseLinks.length) {
@@ -266,7 +380,7 @@ async function main() {
         continue;
       }
 
-      const combinedText = tweet.text || "";
+      const combinedText = [tweet.text || "", replyText].filter(Boolean).join("\n");
       const payload = {
         action: "saveBase",
         base: {
@@ -284,7 +398,7 @@ async function main() {
           likes,
           ccTroops: extractCcTroops(combinedText),
           tags: extractTags(combinedText),
-          notes: combinedText.slice(0, 140),
+          notes: (tweet.text || combinedText).slice(0, 140),
           copies: 0
         }
       };
