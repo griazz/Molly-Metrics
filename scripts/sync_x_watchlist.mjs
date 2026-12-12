@@ -1,7 +1,7 @@
 import fs from "node:fs";
 
 const APPS_SCRIPT_URL = (process.env.APPS_SCRIPT_URL || "").trim().replace(/^["']|["']$/g, "");
-const BATCH_MODE = (process.env.BATCH_MODE || "auto").toLowerCase();
+const BATCH_MODE = (process.env.BATCH_MODE || "all").toLowerCase();
 
 if (!APPS_SCRIPT_URL) {
   console.error("Missing APPS_SCRIPT_URL secret in GitHub repository settings.");
@@ -294,17 +294,24 @@ async function main() {
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload)
       });
-      const result = await saveRes.json();
+      const rawText = await saveRes.text();
+      let result;
+      try {
+        result = JSON.parse(rawText);
+      } catch {
+        console.error(`  -> @${handle}/${id}: non-JSON response (HTTP ${saveRes.status}): ${rawText.slice(0, 120)}`);
+        continue;
+      }
       console.log(`  -> @${handle}/${id}: ${result.status || result.error}`);
 
       if (result.status === "success") saved++;
       else if (result.status === "duplicate_blocked") duplicates++;
     }
 
-    await sleep(2000);
+    await sleep(1500);
   }
 
-  console.log(`Batch complete. Saved: ${saved}, Duplicates blocked: ${duplicates}, Skipped: ${skipped}`);
+  console.log(`Run complete. Saved: ${saved}, Duplicates blocked: ${duplicates}, Skipped: ${skipped}`);
 }
 
 main().catch((err) => {
