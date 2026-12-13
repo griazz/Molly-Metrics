@@ -1,7 +1,6 @@
 import fs from "node:fs";
 
 const APPS_SCRIPT_URL = (process.env.APPS_SCRIPT_URL || "").trim().replace(/^["']|["']$/g, "");
-const BATCH_MODE = (process.env.BATCH_MODE || "all").toLowerCase();
 const MAX_AGE_HOURS = Number(process.env.MAX_AGE_HOURS || 48);
 const CUTOFF_MS = Date.now() - MAX_AGE_HOURS * 60 * 60 * 1000;
 
@@ -23,22 +22,6 @@ const BROWSER_HEADERS = {
   Accept: "text/html,application/json;q=0.9,*/*;q=0.8",
   "Accept-Language": "en-US,en;q=0.9"
 };
-
-function getBuildersForRun(list) {
-  if (BATCH_MODE === "all") {
-    console.log(`Running ALL ${list.length} builders (window: last ${MAX_AGE_HOURS}h).`);
-    return list;
-  }
-  const batchIndex = ["0", "1", "2", "3"].includes(BATCH_MODE)
-    ? Number(BATCH_MODE)
-    : Math.floor(new Date().getUTCHours() / 6);
-
-  const batchSize = Math.ceil(list.length / 4);
-  const start = batchIndex * batchSize;
-  const slice = list.slice(start, start + batchSize);
-  console.log(`Running Batch ${batchIndex + 1}/4 (${slice.length} of ${list.length} builders, window: last ${MAX_AGE_HOURS}h).`);
-  return slice;
-}
 
 async function fetchWithRetry(url, options = {}, retries = 2) {
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -103,7 +86,6 @@ async function getRecentProfileData(handle) {
           if (parent && author === lowerHandle) {
             inThreadOf.set(tid, parent);
           } else if (!tw.retweeted_status) {
-            // Skip tweets older than MAX_AGE_HOURS before making per-tweet API calls
             const createdMs = tw.created_at ? Date.parse(tw.created_at) : NaN;
             if (!Number.isNaN(createdMs) && createdMs < CUTOFF_MS) continue;
             ids.add(tid);
@@ -124,7 +106,6 @@ async function getRecentProfileData(handle) {
         }
       }
 
-      // Fallback regex scan if __NEXT_DATA__ structure changes
       if (ids.size === 0 && !nextMatch) {
         for (const m of html.matchAll(/(?:x\.com|twitter\.com)\/[^\/?#\s"'<>]+\/status\/(\d{15,22})/gi)) {
           ids.add(m[1]);
@@ -327,13 +308,13 @@ function extractTags(text) {
 }
 
 async function main() {
-  const todaysBuilders = getBuildersForRun(allBuilders);
+  console.log(`Running ALL ${allBuilders.length} builders (window: last ${MAX_AGE_HOURS}h).`);
   const thNumber = parseInt(requiredTh.replace(/\D/g, ""), 10) || 19;
   let saved = 0;
   let duplicates = 0;
   let skipped = 0;
 
-  for (const rawHandle of todaysBuilders) {
+  for (const rawHandle of allBuilders) {
     const handle = String(rawHandle).trim().replace(/^@/, "");
     if (!handle) continue;
 
@@ -347,7 +328,6 @@ async function main() {
         ? Number(tweet.created_timestamp) * 1000
         : (tweet.created_at ? Date.parse(tweet.created_at) : Date.now());
 
-      // Status IDs are sorted newest-first, so stop once we reach posts older than MAX_AGE_HOURS
       if (postTs < CUTOFF_MS) break;
 
       const images = (tweet.media?.photos || []).map((p) => p.url).filter(Boolean);
