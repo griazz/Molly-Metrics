@@ -2,26 +2,13 @@ name: Daily X Base Vault Sync
 
 on:
   schedule:
-    # Runs every 6 hours (00:00, 06:00, 12:00, 18:00 UTC) to cycle through all 4 batches
-    - cron: "0 */6 * * *"
+    - cron: "23 */6 * * *"
   workflow_dispatch:
-    inputs:
-      batch:
-        description: "Which batch to run ('auto' = current 6h window, 'all' = all 60, or 0-3)"
-        required: false
-        default: "auto"
-        type: choice
-        options:
-          - auto
-          - all
-          - "0"
-          - "1"
-          - "2"
-          - "3"
 
 jobs:
-  sync-bases:
+  sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -31,9 +18,8 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Fetch Watchlist & Push to Base Vault
+      - name: Run X Watchlist Sync
         env:
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
-          X_FEED_SOURCE: ${{ secrets.X_FEED_SOURCE }}
-          BATCH_MODE: ${{ github.event.inputs.batch || 'auto' }}
+          MAX_AGE_HOURS: "168"
         run: node scripts/sync_x_watchlist.mjs
