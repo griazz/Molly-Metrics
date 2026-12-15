@@ -54,71 +54,145 @@ function sortIdsNewestFirst(idSet) {
   });
 }
 
-// 1. Discover recent tweets (< MAX_AGE_HOURS) + self-replies via X Syndication Timeline
-async function getRecentProfileData(handle) {
+// 1. Discover recent tweets (< MAX_AGE_HOURS) + self-replies with 3-tier fallback
+async function getRecentProfileData(handle, useDirectSyndication = true) {
   const ids = new Set();
   const selfRepliesByParent = new Map();
   const lowerHandle = handle.toLowerCase();
+  const notes = [];
+  let syndicationBlocked = false;
 
-  try {
-    const synRes = await fetchWithRetry(
-      `https://syndication.twitter.com/srv/timeline-profile/screen-name/${encodeURIComponent(handle)}`
-    );
-    if (synRes && synRes.ok) {
-      const html = await synRes.text();
-      const nextMatch = html.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
+  // Tier 1: Direct X Syndication Timeline
+  if (useDirectSyndication) {
+    try {
+      const synRes = await fetchWithRetry(
+        `https://syndication.twitter.com/srv/timeline-profile/screen-name/${encodeURIComponent(handle)}`,
+        {},
+        1
+      );
+      if (!synRes) {
+        notes.push("syn:err");
+      } else if (!synRes.ok) {
+        notes.push(`syn:${synRes.status}`);
+        if (synRes.status === 429 || synRes.status === 403) syndicationBlocked = true;
+      } else {
+        const html = await synRes.text();
+        const nextMatch = html.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
 
-      if (nextMatch) {
-        const nextData = JSON.parse(nextMatch[1]);
-        const entries = nextData?.props?.pageProps?.timeline?.entries || [];
+        if (nextMatch) {
+          const nextData = JSON.parse(nextMatch[1]);
+          const entries = nextData?.props?.pageProps?.timeline?.entries || [];
+          const tweets = entries
+            .map((e) => e?.content?.tweet)
+            .filter((tw) => tw && typeof tw === "object");
 
-        const tweets = entries
-          .map((e) => e?.content?.tweet)
-          .filter((tw) => tw && typeof tw === "object");
+          const inThreadOf = new Map();
+          for (const tw of tweets) {
+            const tid = String(tw.id_str || tw.id || "");
+            const author = String(tw.user?.screen_name || "").toLowerCase();
+            const parent = String(tw.in_reply_to_status_id_str || tw.in_reply_to_status_id || "");
 
-        const inThreadOf = new Map();
-        for (const tw of tweets) {
-          const tid = String(tw.id_str || tw.id || "");
-          const author = String(tw.user?.screen_name || "").toLowerCase();
-          const parent = String(tw.in_reply_to_status_id_str || tw.in_reply_to_status_id || "");
-
-          if (!tid) continue;
-          if (parent && author === lowerHandle) {
-            inThreadOf.set(tid, parent);
-          } else if (!tw.retweeted_status) {
-            const createdMs = tw.created_at ? Date.parse(tw.created_at) : NaN;
-            if (!Number.isNaN(createdMs) && createdMs < CUTOFF_MS) continue;
-            ids.add(tid);
+            if (!tid) continue;
+            if (parent && author === lowerHandle) {
+              inThreadOf.set(tid, parent);
+            } else if (!tw.retweeted_status) {
+              const createdMs = tw.created_at ? Date.parse(tw.created_at) : NaN;
+              if (!Number.isNaN(createdMs) && createdMs < CUTOFF_MS) continue;
+              ids.add(tid);
+            }
           }
-        }
 
-        for (const tw of tweets) {
-          const tid = String(tw.id_str || tw.id || "");
-          if (!inThreadOf.has(tid)) continue;
+          for (const tw of tweets) {
+            const tid = String(tw.id_str || tw.id || "");
+            if (!inThreadOf.has(tid)) continue;
 
-          let rootId = inThreadOf.get(tid);
-          let guard = 0;
-          while (inThreadOf.has(rootId) && guard++ < 10) {
-            rootId = inThreadOf.get(rootId);
+            let rootId = inThreadOf.get(tid);
+            let guard = 0;
+            while (inThreadOf.has(rootId) && guard++ < 10) {
+              rootId = inThreadOf.get(rootId);
+            }
+            if (!selfRepliesByParent.has(rootId)) selfRepliesByParent.set(rootId, []);
+            selfRepliesByParent.get(rootId).push(tw);
           }
-          if (!selfRepliesByParent.has(rootId)) selfRepliesByParent.set(rootId, []);
-          selfRepliesByParent.get(rootId).push(tw);
+          if (ids.size > 0) notes.push("syn:ok");
+          else notes.push(`syn:empty(${tweets.length})`);
+        } else {
+          for (const m of html.matchAll(/(?:x\.com|twitter\.com)\/[^\/?#\s"'<>]+\/status\/(\d{15,22})/gi)) {
+            ids.add(m[1]);
+          }
+          notes.push(ids.size > 0 ? "syn:html" : "syn:no-data");
         }
       }
+    } catch {
+      notes.push("syn:ex");
+    }
+  }
 
-      if (ids.size === 0 && !nextMatch) {
-        for (const m of html.matchAll(/(?:x\.com|twitter\.com)\/[^\/?#\s"'<>]+\/status\/(\d{15,22})/gi)) {
+  // Tier 2: Apps Script getBuilderTimeline proxy (uses Google IP range)
+  if (ids.size === 0) {
+    try {
+      const gasUrl = `${APPS_SCRIPT_URL}?action=getBuilderTimeline&handle=${encodeURIComponent(handle)}`;
+      const gasRes = await fetchWithRetry(gasUrl, {}, 1);
+      if (gasRes && gasRes.ok) {
+        const gasData = await gasRes.json();
+        if (Array.isArray(gasData?.ids)) {
+          for (const id of gasData.ids) {
+            if (/^\d{15,22}$/.test(String(id))) ids.add(String(id));
+          }
+        }
+        notes.push(ids.size > 0 ? "gas:ok" : `gas:${gasData?.status || "empty"}`);
+      } else {
+        notes.push(`gas:${gasRes ? gasRes.status : "err"}`);
+      }
+    } catch {
+      notes.push("gas:ex");
+    }
+  }
+
+  // Tier 3: FxTwitter profile media & RSS (sorted newest-first below)
+  if (ids.size === 0) {
+    try {
+      const apiRes = await fetchWithRetry(
+        `https://api.fxtwitter.com/2/profile/${encodeURIComponent(handle)}/media`,
+        {},
+        1
+      );
+      if (apiRes && apiRes.ok) {
+        const rawStr = JSON.stringify(await apiRes.json());
+        for (const m of rawStr.matchAll(/"(?:id|rest_id|status_id)"\s*:\s*"(\d{15,22})"/g)) {
           ids.add(m[1]);
         }
+        for (const m of rawStr.matchAll(/\/status\/(\d{15,22})/g)) {
+          ids.add(m[1]);
+        }
+        if (ids.size > 0) notes.push("fx-media:ok");
       }
-    }
-  } catch {}
+    } catch {}
+  }
+
+  if (ids.size === 0) {
+    try {
+      const rssRes = await fetchWithRetry(
+        `https://fxtwitter.com/${encodeURIComponent(handle)}/media.xml?count=15`,
+        {},
+        1
+      );
+      if (rssRes && rssRes.ok) {
+        const xml = await rssRes.text();
+        for (const m of xml.matchAll(/(?:x\.com|twitter\.com|fxtwitter\.com)\/[^\/?#\s"'<>]+\/status\/(\d{15,22})/gi)) {
+          ids.add(m[1]);
+        }
+        if (ids.size > 0) notes.push("fx-rss:ok");
+      }
+    } catch {}
+  }
 
   const sorted = sortIdsNewestFirst(ids);
-  console.log(`  @${handle}: ${sorted.length} recent post(s)`);
+  console.log(`  @${handle}: ${sorted.length} post(s) [${notes.join(", ") || "none"}]`);
   return {
     statusIds: sorted.slice(0, 12),
-    selfRepliesByParent
+    selfRepliesByParent,
+    syndicationBlocked
   };
 }
 
@@ -313,12 +387,19 @@ async function main() {
   let saved = 0;
   let duplicates = 0;
   let skipped = 0;
+  let consecutiveSynBlocks = 0;
 
   for (const rawHandle of allBuilders) {
     const handle = String(rawHandle).trim().replace(/^@/, "");
     if (!handle) continue;
 
-    const { statusIds, selfRepliesByParent } = await getRecentProfileData(handle);
+    // Stop hammering direct syndication if X is returning 429/403 for this runner IP
+    const useDirectSyn = consecutiveSynBlocks < 3;
+    const { statusIds, selfRepliesByParent, syndicationBlocked } =
+      await getRecentProfileData(handle, useDirectSyn);
+
+    if (syndicationBlocked) consecutiveSynBlocks++;
+    else if (useDirectSyn) consecutiveSynBlocks = 0;
 
     for (const id of statusIds) {
       const tweet = await fetchTweet(handle, id);
