@@ -54,13 +54,14 @@ function sortIdsNewestFirst(idSet) {
   });
 }
 
-// 1. Discover recent tweets (< MAX_AGE_HOURS) + self-replies with 3-tier fallback
-async function getRecentProfileData(handle, useDirectSyndication = true) {
+// 1. Discover recent tweets (< MAX_AGE_HOURS) + self-replies with 3-tier fallback & rate-limit circuit breakers
+async function getRecentProfileData(handle, useDirectSyndication = true, useGasProxy = true) {
   const ids = new Set();
   const selfRepliesByParent = new Map();
   const lowerHandle = handle.toLowerCase();
   const notes = [];
   let syndicationBlocked = false;
+  let gasBlocked = false;
 
   // Tier 1: Direct X Syndication Timeline
   if (useDirectSyndication) {
@@ -129,12 +130,13 @@ async function getRecentProfileData(handle, useDirectSyndication = true) {
   }
 
   // Tier 2: Apps Script getBuilderTimeline proxy (uses Google IP range)
-  if (ids.size === 0) {
+  if (ids.size === 0 && useGasProxy) {
     try {
       const gasUrl = `${APPS_SCRIPT_URL}?action=getBuilderTimeline&handle=${encodeURIComponent(handle)}`;
       const gasRes = await fetchWithRetry(gasUrl, {}, 1);
       if (gasRes && gasRes.ok) {
         const gasData = await gasRes.json();
+        if (gasData?.status === 429 || gasData?.status === 403) gasBlocked = true;
         if (Array.isArray(gasData?.ids)) {
           for (const id of gasData.ids) {
             if (/^\d{15,22}$/.test(String(id))) ids.add(String(id));
@@ -142,6 +144,7 @@ async function getRecentProfileData(handle, useDirectSyndication = true) {
         }
         notes.push(ids.size > 0 ? "gas:ok" : `gas:${gasData?.status || "empty"}`);
       } else {
+        if (gasRes && (gasRes.status === 429 || gasRes.status === 403)) gasBlocked = true;
         notes.push(`gas:${gasRes ? gasRes.status : "err"}`);
       }
     } catch {
@@ -192,7 +195,8 @@ async function getRecentProfileData(handle, useDirectSyndication = true) {
   return {
     statusIds: sorted.slice(0, 12),
     selfRepliesByParent,
-    syndicationBlocked
+    syndicationBlocked,
+    gasBlocked
   };
 }
 
@@ -388,18 +392,23 @@ async function main() {
   let duplicates = 0;
   let skipped = 0;
   let consecutiveSynBlocks = 0;
+  let consecutiveGasBlocks = 0;
 
   for (const rawHandle of allBuilders) {
     const handle = String(rawHandle).trim().replace(/^@/, "");
     if (!handle) continue;
 
-    // Stop hammering direct syndication if X is returning 429/403 for this runner IP
+    // Stop hammering endpoints that are returning 429/403 for the current runner IP
     const useDirectSyn = consecutiveSynBlocks < 3;
-    const { statusIds, selfRepliesByParent, syndicationBlocked } =
-      await getRecentProfileData(handle, useDirectSyn);
+    const useGas = consecutiveGasBlocks < 3;
+    const { statusIds, selfRepliesByParent, syndicationBlocked, gasBlocked } =
+      await getRecentProfileData(handle, useDirectSyn, useGas);
 
     if (syndicationBlocked) consecutiveSynBlocks++;
     else if (useDirectSyn) consecutiveSynBlocks = 0;
+
+    if (gasBlocked) consecutiveGasBlocks++;
+    else if (useGas) consecutiveGasBlocks = 0;
 
     for (const id of statusIds) {
       const tweet = await fetchTweet(handle, id);
